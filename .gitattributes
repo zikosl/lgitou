@@ -1,0 +1,5 @@
+# Files read inside Linux containers or by make keep LF endings, also on Windows.
+Makefile text eol=lf
+*.sh text eol=lf
+*.sql text eol=lf
+*.yml text eol=lf

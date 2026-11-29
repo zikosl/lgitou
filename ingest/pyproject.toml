@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lguitou-ingest"
+version = "0.1.0"
+description = "Lguitou collector for public Telegram channels"
+requires-python = ">=3.12"
+# HTTP and HTML parsing use the standard library.
+# The database settings come from lguitou_api.config. That package is installed
+# from the repository root (requirements-dev.txt). It is deliberately not listed
+# here, so pip never looks for it on a public index.
+dependencies = [
+    "psycopg[binary]==3.2.9",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.4.2",
+]
+
+[tool.setuptools.packages.find]
+include = ["lguitou_ingest*"]

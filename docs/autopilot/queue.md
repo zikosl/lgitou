@@ -1,16 +1,25 @@
 # Autopilot queue · لقيتو MVP
 Claude يخدم من الفوق للتحت. كل طلب: يقرا CLAUDE.md وdocs/decisions، يخدم، يدير tests، يكتب سطر في docs/autopilot/log.md، ويحط [x].
 STOP = وقّف واستنى Mounir (دراهم، شراء، حساب، نشر، إشهار، قانون).
+[~] = مكتوب بصح مازال ما تجربش ولا ناقص: ما يتحسبش خالص. السبب في log.md.
 
 ## الأسبوع 1 · التحضير
-- [ ] 01. cto-architect + backend-dev: هيكل المشروع (monorepo: ingest/, api/, web/, infra/)، docker-compose (PostgreSQL 16 + pgvector + pg_trgm + unaccent، Redis)، Makefile، README تشغيل.
-- [ ] 02. backend-dev: schema SQL من docs/architecture.md + docs/search.md (channels, posts, offers, products, images, users, plans, subscriptions, entitlements, usage_counters تاع 0003) + migrations + seed.
-- [ ] 03. market-researcher: docs/channels/list.md فيها 50 قناة Telegram عامة للجملة في 4 فئات (بالرابط العام t.me/s/ وتاريخ آخر بوست). غير قنوات عامة.
-- [ ] 04. ingestion-engineer: collector يقرا t.me/s/<channel> (بلا حساب) لـ 5 قنوات، يحفظ البوستات والتصاور، tests.
-- [ ] 05. STOP: Telethon يحتاج حساب Telegram + api_id من Mounir. اكتب في log.md واش يلزم وكمّل 06.
-- [ ] 06. qa-tester: docs/eval/README.md: كيفاش نجمعو 200 تصويرة test (screenshots إعلانات) وملف labels.csv.
+- [~] 01. cto-architect + backend-dev: هيكل المشروع (monorepo: ingest/, api/, web/, infra/)، docker-compose (PostgreSQL 16 + pgvector + pg_trgm + unaccent، Redis)، Makefile، README تشغيل.
+- [~] 02. backend-dev: schema SQL من docs/architecture.md + docs/search.md (channels, posts, offers, products, images, users, plans, subscriptions, entitlements, usage_counters تاع 0003) + migrations + seed.
+- [~] 03. market-researcher: docs/channels/list.md فيها 50 قناة Telegram عامة للجملة في 4 فئات (بالرابط العام t.me/s/ وتاريخ آخر بوست). غير قنوات عامة.
+- [~] 04. ingestion-engineer: collector يقرا t.me/s/<channel> (بلا حساب) لـ 5 قنوات، يحفظ البوستات والتصاور، tests.
+- [x] 05. STOP: Telethon يحتاج حساب Telegram + api_id من Mounir. اكتب في log.md واش يلزم وكمّل 06.
+- [x] 06. qa-tester: docs/eval/README.md: كيفاش نجمعو 200 تصويرة test (screenshots إعلانات) وملف labels.csv.
 
-- [ ] CHAPTER END · Week 1: full council on what was built + review-loop on screens, head-manager writes docs/decisions/ if needed.
+- [x] CHAPTER END · Week 1: full council on what was built + review-loop on screens, head-manager writes docs/decisions/ if needed. (المجلس تدار: docs/decisions/0004. review-loop ما ينطبقش، ما كاش شاشة. الأسبوع يبقى ناقص.)
+
+## قبل المهمة 07 (قرار 0004) · بالترتيب
+07-13 ما يبداو حتى تولي S0 خضرا (docs/decisions/0004-week1-chapter-end.md، «شروط البداية»).
+- [ ] W1-1. backend-dev: D2 (`REQUIRE_DB=1`، skip غير في connection refused، api وingest) وD3 (`py -3.12`). العيوب في docs/councils/2026-11-29-week1-chapter-end/06-qa-tester.md.
+- [ ] W1-2. ingestion-engineer: D1 + D5 (أول قراية تغطي 60 يوم، test بـ 59 يوم) وD4 (حد محاولات للتصويرة).
+- [ ] W1-3. STOP: Mounir يوصل لـ S0 (commit، Python 3.12، docker، migrate + seed مرتين، pytest بـ 0 fail و0 skip).
+- [ ] W1-4. ingestion-engineer: S1 (dry-run حتى 5 قنوات، تصليح parser، 30 بوست حقيقي في `/data/` برك). يستنى W1-3 وروابط القنوات.
+- [ ] W1-5. ingestion-engineer: تغطية التليفون والأسماء قبل الإرسال للـ LLM + test، وHTML يتمسح في 7 أيام.
 
 ## الأسابيع 2-4 · المحرك
 - [ ] 07. ingestion-engineer: extraction بـ LLM صغير → JSON (اسم، سعر، وحدة، كمية دنيا، ولاية، تواصل) + tests على 30 بوست حقيقي. الـ API key من .env برك.

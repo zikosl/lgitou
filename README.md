@@ -25,3 +25,79 @@
 
 ## ملاحظة
 customer-voice محاكاة، ماشي زبائن حقيقيين. والـ juriste والـ cfo-comptable يعطيو رأي مدروس، بصح ماشي استشارة رسمية: القرارات القانونية والضريبية الكبيرة لازم تأكدها مع محامي ولا محاسب.
+
+## تشغيل المشروع
+
+المجلدات: `api/` (FastAPI وقاعدة البيانات)، `ingest/` (جمع البوستات)، `web/` (الواجهة، من بعد)، `infra/` (إعدادات السيرفر).
+
+تستحق: Docker Desktop (يكون محلول) و Python 3.12. الأمر `make` ماشي لازم.
+
+### أول مرة (PowerShell، في جذر المشروع)
+
+1. انسخ ملف الإعدادات (مرة وحدة برك، باش ما تمسحش `.env` اللي عندك):
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+2. افتح `.env` وعمّر `POSTGRES_PASSWORD` و `REDIS_PASSWORD` بحروف وأرقام برك. هذا الأمر يعطيك كلمة سر، دير وحدة لكل خانة:
+   ```powershell
+   python -c "import secrets; print(secrets.token_hex(24))"
+   ```
+3. ثبّت وشغّل وجرّب: `install` ثم `up` ثم `test` (الأوامر في الجدول).
+
+### الأوامر
+
+| make | الأمر المباشر |
+|---|---|
+| `make install` | `python -m venv .venv` ثم `.venv\Scripts\python.exe -m pip install -r requirements-dev.txt` |
+| `make up` | `docker compose up -d --wait` |
+| `make down` | `docker compose down` |
+| `make ps` | `docker compose ps` |
+| `make logs` | `docker compose logs -f --tail=100` |
+| `make test` | `.venv\Scripts\python.exe -m pytest` |
+| `make migrate` | `.venv\Scripts\python.exe -m lguitou_api.db.migrate` |
+| `make seed` | `.venv\Scripts\python.exe -m lguitou_api.db.seed` |
+| `make api` | `.venv\Scripts\python.exe -m uvicorn lguitou_api.main:app --reload --host 127.0.0.1 --port 8000` |
+
+بعد `make api` افتح http://127.0.0.1:8000/health.
+
+### تنبيهات
+
+- ترتيب قاعدة البيانات: `up` ثم `migrate` ثم `seed`. تقدر تعاودهم بلا مشكل.
+- ما تبدلش ملف SQL تطبق من قبل في `api/lguitou_api/db/migrations`: زيد ملف جديد برقم أكبر.
+- اختبارات قاعدة البيانات تتفوت (skip) إذا PostgreSQL مطفي. تخدم غير على قاعدة `lguitou_test` وتمسحها في كل اختبار.
+- PostgreSQL و Redis محلولين غير على جهازك (`127.0.0.1`).
+- إذا البور 5432 ولا 6379 مشغول، بدّل `POSTGRES_PORT` ولا `REDIS_PORT` في `.env`.
+- اسم المستخدم وكلمة سر PostgreSQL يتسجلو في أول `up`. إذا بدلتهم في `.env` من بعد، القاعدة ما تتبدلش وحدها.
+- `docker compose down -v` يمسح كل البيانات. ما تستعملوش إلا إذا كنت قاصد.
+- `.env` فيه كلمات السر: ما تبعثو لحتى واحد وما تحطوش في git.
+
+### جمع البوستات (collector)
+
+يقرا الصفحات العامة `https://t.me/s/<channel>`، بلا حساب Telegram. القنوات الخاصة وروابط الدعوة مرفوضة.
+
+تنبيه: الكود اللي يفهم الصفحة تكتب من الذاكرة، وعمرو ما تجرب على صفحة حقيقية. لهذا ابدا بالتجربة. بدّل `USERNAME` باسم قناة عامة (بلا `@`).
+
+1. تجربة بلا قاعدة بيانات. تقرا صفحة وحدة، تسجلها، تطبع واش فهمت، وتنزل تصويرة وحدة للفحص (ما تتخزنش):
+   ```powershell
+   .venv\Scripts\python.exe -m lguitou_ingest --dry-run --channel USERNAME --save-html data\pages --test-photo
+   ```
+2. حل نفس الصفحة في المتصفح `https://t.me/s/USERNAME` وقارن: النص، التاريخ، عدد التصاور، الألبومات، البوستات المعدلة. إذا كاين `FAILED` ولا `WARNING` ولا `REFUSED`، خلي الملف `data\pages\USERNAME.html` باش نصلحو الكود.
+3. بعد التصليح، عاود الفحص على الملف المسجل بلا إنترنت:
+   ```powershell
+   .venv\Scripts\python.exe -m lguitou_ingest --dry-run --channel USERNAME --html data\pages\USERNAME.html
+   ```
+4. كي تخرج النتيجة صحيحة: `up` ثم `migrate`، وزيد القنوات (حتى 5) واجمع:
+   ```powershell
+   .venv\Scripts\python.exe -m lguitou_ingest --add --channel USERNAME1 --channel USERNAME2
+   ```
+5. من بعد، هذا الأمر يقرا 5 قنوات نشطة (اللي ما تقراتش من مدة هي الأولى) ويكمل من آخر بوست:
+   ```powershell
+   .venv\Scripts\python.exe -m lguitou_ingest
+   ```
+
+- التصاور تتخزن في `data\images`. مجلد `data` ما يدخلش في git.
+- ما يجمعش البوستات اللي فاتو 60 يوم (التطبيق ما يوريش عروض أقدم من هكا).
+- النتيجة (exit code): `0` مليح، `1` كاين مشكل (اقرا الرسائل)، `2` الأمر غالط، `3` Telegram طلب منا نستناو.
+- إذا طلعت `FLOOD`، ما تمسحش `data\collector_cooldown` وما تعاودش حتى يفوت الوقت.
+- إذا طلعت `gap`، عاود بـ `--max-pages 20`.
+- الأمر يخدم مرة وحدة ويحبس. التشغيل التلقائي كل 10 دقايق ما زال ما تركبش.

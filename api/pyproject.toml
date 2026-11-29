@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lguitou-api"
+version = "0.1.0"
+description = "Lguitou API and database layer"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi==0.128.0",
+    "uvicorn==0.38.0",
+    "psycopg[binary]==3.2.9",
+    "python-dotenv==1.2.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.4.2",
+    "httpx==0.28.1",
+]
+
+[tool.setuptools.packages.find]
+include = ["lguitou_api*"]
+
+# Ships the SQL files with non-editable installs too.
+[tool.setuptools.package-data]
+"lguitou_api.db" = ["migrations/*.sql"]
