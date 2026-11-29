@@ -39,3 +39,8 @@ Work queue: docs/autopilot/queue.md · log: docs/autopilot/log.md · skill: auto
 - Name spelling: Lguitou (Latin, "gu") · لقيتو (Arabic, ق).
 - Code: small PRs, tests for every quota/permission rule, no secrets in git, search photos never stored.
 - Estimates are labeled as estimates; facts carry a source and date.
+
+## Langue interne (Mounir)
+- Kol chi interne yetkteb b Darija b horouf latines (kima: "kmlt W1-3, tests OK, STOP: lazem Docker"): log.md, rapports ta3 agents, decisions/, councils/, commits, w l'output f terminal.
+- Les termes techniques yb9aw b français/anglais.
+- Exception: texte li ychoufou l'client f site/app/pubs yb9a b Darija b l'arabe (kima docs/brand.md).
