@@ -1,8 +1,14 @@
-"""Read channels page by page and save their posts and photos."""
+"""Read channels page by page and save their posts and photos.
+
+A channel has two resume points. ``last_message_id`` goes forward: new posts.
+``backfill_before`` goes back: it is set while the first read has not yet covered
+the whole age window, and is saved after every page. Failed photos hold neither
+of them: their post is read again, a limited number of times.
+"""
 
 import hashlib
 import logging
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
@@ -20,7 +26,13 @@ log = logging.getLogger(__name__)
 # Search results never show an offer older than 60 days
 # (docs/review/package-final.md, R2-04), so older posts are not collected.
 DEFAULT_MAX_AGE_DAYS = 60
+# Pages per channel and per run to look for new messages.
 DEFAULT_MAX_PAGES = 5
+# Safety cap per channel and per run for the first read, which goes back through
+# the whole age window. An estimate: the next run resumes where this one stopped.
+DEFAULT_BACKFILL_PAGES = 100
+# Runs in which a photo may fail before it is given up.
+MAX_PHOTO_ATTEMPTS = 5
 
 
 class ChannelUnavailable(Exception):
@@ -65,6 +77,20 @@ class Fetched:
     pages: int
     skipped: int
     warnings: list[str] = field(default_factory=list)
+    # Where to continue going back. None when complete.
+    next_before: int | None = None
+
+
+@dataclass(frozen=True)
+class PageRead:
+    """One page, handed over as soon as it is read."""
+
+    # Ascending message id.
+    posts: list[Post]
+    # Highest message id seen since the start of this read.
+    highest_id: int
+    # Where the next page starts. None when nothing is left to read.
+    next_before: int | None
 
 
 def fetch_channel(
@@ -74,14 +100,19 @@ def fetch_channel(
     after_id: int,
     cutoff: datetime,
     max_pages: int,
+    before: int | None = None,
+    on_page: Callable[[PageRead], None] | None = None,
 ) -> Fetched:
-    """Read the latest page, then go back until ``after_id`` or ``cutoff``."""
+    """Read a page, then go back until ``after_id`` or ``cutoff``.
+
+    Start at the latest page, or below message ``before``. ``on_page`` runs after
+    each page, so what was read is kept if a later page fails.
+    """
     posts: dict[int, Post] = {}
     skipped: set[int] = set()
     warnings: list[str] = []
     highest = 0
     pages = 0
-    before: int | None = None
     complete = False
 
     while pages < max_pages:
@@ -96,6 +127,8 @@ def fetch_channel(
                     "no message on the latest page: empty channel or markup changed"
                 )
             complete = True
+            if on_page:
+                on_page(PageRead([], highest, None))
             break
         lowest = min(page.message_ids)
         if before is not None and lowest >= before:
@@ -109,10 +142,13 @@ def fetch_channel(
         reached_old = (
             page.oldest_posted_at is not None and page.oldest_posted_at < cutoff
         )
-        if reached_known or reached_old or lowest <= 1:
-            complete = True
-            break
+        complete = reached_known or reached_old or lowest <= 1
         before = lowest
+        if on_page:
+            ordered = sorted(page.posts, key=lambda post: post.message_id)
+            on_page(PageRead(ordered, highest, None if complete else before))
+        if complete:
+            break
 
     return Fetched(
         posts=[posts[key] for key in sorted(posts)],
@@ -121,6 +157,7 @@ def fetch_channel(
         pages=pages,
         skipped=len(skipped),
         warnings=warnings,
+        next_before=None if complete else before,
     )
 
 
@@ -135,6 +172,15 @@ def download_photo(
     return db.StoredImage(key, digest, info.width, info.height)
 
 
+def _past_failures(
+    old: db.ImageRow | None, photo: Photo, content_changed: bool
+) -> int:
+    """Failures in a row of this photo. A changed post starts again from zero."""
+    if old is None or content_changed or old.tg_message_id != photo.message_id:
+        return 0
+    return old.download_attempts
+
+
 def _needs_download(
     storage: Storage,
     post: Post,
@@ -142,7 +188,13 @@ def _needs_download(
     old: db.ImageRow | None,
     content_changed: bool,
 ) -> bool:
-    if old is None or old.storage_key is None or content_changed:
+    if old is None or content_changed:
+        return True
+    failures = _past_failures(old, photo, content_changed)
+    if failures >= MAX_PHOTO_ATTEMPTS:
+        # Given up, until the post itself changes.
+        return False
+    if failures or old.storage_key is None:
         return True
     if not storage.exists(old.storage_key):
         return True
@@ -170,7 +222,11 @@ class Report:
     skipped: int = 0
     photos_saved: int = 0
     photo_failures: int = 0
+    photos_given_up: int = 0
+    # False when new messages were left unread (gap).
     complete: bool = True
+    # True while the first read has not covered the age window. Not a failure.
+    backfill_pending: bool = False
     warnings: list[str] = field(default_factory=list)
 
     @property
@@ -183,8 +239,17 @@ class Report:
             f"updated={self.updated} unchanged={self.unchanged} "
             f"too_old={self.too_old} skipped={self.skipped} "
             f"photos={self.photos_saved} photo_failures={self.photo_failures} "
-            f"complete={'yes' if self.complete else 'no'}"
+            f"given_up={self.photos_given_up} "
+            f"complete={'yes' if self.complete else 'no'} "
+            f"backfill={'pending' if self.backfill_pending else 'done'}"
         )
+
+
+def _give_up(report: Report, message_id: int) -> None:
+    report.photos_given_up += 1
+    report.warnings.append(
+        f"message {message_id}: photo given up after {MAX_PHOTO_ATTEMPTS} attempts"
+    )
 
 
 def _sync_post(
@@ -195,31 +260,35 @@ def _sync_post(
     post: Post,
     existing: db.ExistingPost | None,
     report: Report,
-) -> bool:
-    """Save one post. Return False when one of its photos could not be read."""
+) -> None:
+    """Save one post, with the photos that can be read."""
     rows = db.post_images(conn, existing.id) if existing else {}
     changed = existing is None or existing.content_hash != post.content_hash
-    downloads: dict[int, tuple[Photo, db.StoredImage | None]] = {}
+    downloads: dict[int, tuple[Photo, db.StoredImage | None, int]] = {}
     written: list[str] = []
-    complete = True
+    given_up = 0
     try:
         for image_no, photo in enumerate(post.photos):
-            if not _needs_download(storage, post, photo, rows.get(image_no), changed):
+            old = rows.get(image_no)
+            if not _needs_download(storage, post, photo, old, changed):
                 continue
+            attempts = 0
             try:
                 stored = download_photo(fetcher, storage, channel.id, photo)
             except (NetError, ImageError) as error:
+                attempts = _past_failures(old, photo, changed) + 1
                 log.error(
-                    "%s/%s: photo %s not saved: %s",
-                    channel.username, post.message_id, image_no, error,
+                    "%s/%s: photo %s not saved (attempt %s of %s): %s",
+                    channel.username, post.message_id, image_no,
+                    attempts, MAX_PHOTO_ATTEMPTS, error,
                 )
                 report.photo_failures += 1
-                complete = False
+                given_up += attempts >= MAX_PHOTO_ATTEMPTS
                 stored = None
             else:
                 written.append(stored.storage_key)
                 report.photos_saved += 1
-            downloads[image_no] = (photo, stored)
+            downloads[image_no] = (photo, stored, attempts)
         result = db.save_post(
             conn, channel.id, post, downloads, content_changed=changed
         )
@@ -232,7 +301,9 @@ def _sync_post(
         raise
     _discard(conn, storage, result.stale_keys)
     setattr(report, result.outcome, getattr(report, result.outcome) + 1)
-    return complete
+    # Counted once the failures are recorded.
+    for _ in range(given_up):
+        _give_up(report, post.message_id)
 
 
 def sync_channel(
@@ -242,55 +313,130 @@ def sync_channel(
     channel: db.Channel,
     *,
     max_pages: int = DEFAULT_MAX_PAGES,
+    backfill_pages: int = DEFAULT_BACKFILL_PAGES,
     max_age_days: int = DEFAULT_MAX_AGE_DAYS,
     now: datetime | None = None,
 ) -> Report:
+    """Read new posts, go on with an unfinished first read, then retry photos."""
     cutoff = (now or datetime.now(timezone.utc)) - timedelta(days=max_age_days)
-    fetched = fetch_channel(
-        fetcher,
-        channel.username,
-        after_id=channel.last_message_id,
-        cutoff=cutoff,
-        max_pages=max_pages,
-    )
-    report = Report(
-        channel.username,
-        pages=fetched.pages,
-        skipped=fetched.skipped,
-        complete=fetched.complete,
-        warnings=list(fetched.warnings),
-    )
+    report = Report(channel.username)
+    # Posts handled in this run: a photo is tried once per run.
+    seen: set[int] = set()
 
-    # Lowest recent post with a missing photo: the cursor stays below it.
-    retry_from: int | None = None
-    for post in fetched.posts:
+    def check_active() -> None:
         if db.channel_status(conn, channel.id) != "active":
             raise ChannelStopped(f"{channel.username} is no longer active")
-        existing = db.find_post(conn, channel.id, post.message_id)
-        recent = post.posted_at >= cutoff
-        # Old posts are only revisited to apply edits to what we already hold.
-        if existing is None and not recent:
-            report.too_old += 1
-            continue
-        saved = _sync_post(conn, fetcher, storage, channel, post, existing, report)
-        if not saved and recent and retry_from is None:
-            retry_from = post.message_id
 
-    cursor = fetched.highest_id
-    if retry_from is not None:
-        cursor = min(cursor, retry_from - 1)
-    if not fetched.complete:
-        if channel.last_message_id > 0:
+    def save(posts: Iterable[Post]) -> None:
+        check_active()
+        for post in posts:
+            if post.message_id in seen:
+                continue
+            seen.add(post.message_id)
+            check_active()
+            existing = db.find_post(conn, channel.id, post.message_id)
+            # Old posts are only revisited to apply edits to what we already hold.
+            if existing is None and post.posted_at < cutoff:
+                report.too_old += 1
+                continue
+            _sync_post(conn, fetcher, storage, channel, post, existing, report)
+
+    def read(**options) -> Fetched:
+        fetched = fetch_channel(fetcher, channel.username, cutoff=cutoff, **options)
+        report.pages += fetched.pages
+        report.skipped += fetched.skipped
+        report.warnings.extend(fetched.warnings)
+        return fetched
+
+    cursor = channel.last_message_id
+    pending = channel.backfill_before
+
+    if cursor == 0:
+        # First read: the whole age window, saved page by page.
+        def first_page(page: PageRead) -> None:
+            save(page.posts)
+            db.save_progress(conn, channel.id, page.highest_id, page.next_before)
+
+        fetched = read(after_id=0, max_pages=backfill_pages, on_page=first_page)
+        cursor = fetched.highest_id
+        pending = fetched.next_before
+    else:
+        fetched = read(
+            after_id=cursor,
+            max_pages=max_pages,
+            on_page=lambda page: save(page.posts),
+        )
+        if fetched.complete:
+            cursor = max(cursor, fetched.highest_id)
+            db.save_progress(conn, channel.id, cursor, pending)
+        else:
             # Keep the resume point so a run with more pages can fill the gap.
-            cursor = channel.last_message_id
+            report.complete = False
             report.warnings.append(
                 f"gap: more than {max_pages} pages since message "
-                f"{channel.last_message_id}, run again with a higher --max-pages"
+                f"{cursor}, run again with a higher --max-pages"
+            )
+
+        if pending is not None:
+
+            def older_page(page: PageRead) -> None:
+                save(page.posts)
+                db.save_progress(conn, channel.id, cursor, page.next_before)
+
+            pending = read(
+                after_id=0,
+                before=pending,
+                max_pages=backfill_pages,
+                on_page=older_page,
+            ).next_before
+
+    if pending is not None:
+        report.backfill_pending = True
+        report.warnings.append(
+            f"first read not finished after {backfill_pages} pages: "
+            f"the next run goes on before message {pending}"
+        )
+
+    # Photos that failed in an earlier run, on posts not read again above.
+    waiting = {
+        post.message_id: post
+        for post in db.photo_retries(conn, channel.id, cutoff, MAX_PHOTO_ATTEMPTS)
+        if post.message_id not in seen
+    }
+    retry_pages = 0
+    while waiting and retry_pages < max_pages:
+        target = waiting[max(waiting)]
+        retry_pages += 1
+        found: list[Post] = []
+        try:
+            # The page that ends with this post: its photo addresses are fresh.
+            page = parse_page(
+                decode_page(
+                    fetch_page(fetcher, channel.username, target.last_message_id + 1)
+                ),
+                channel.username,
+            )
+        except (NetError, ParseError) as error:
+            log.error(
+                "%s/%s: could not read the post again: %s",
+                channel.username, target.message_id, error,
             )
         else:
-            report.warnings.append(
-                f"first read stopped after {max_pages} pages: older posts not read"
-            )
+            report.pages += 1
+            found = [post for post in page.posts if post.message_id in waiting]
+        save(found)
+        for post in found:
+            waiting.pop(post.message_id, None)
+        if waiting.pop(target.message_id, None):
+            # Deleted, unreadable or changed: it counts, so that retries end.
+            check_active()
+            for attempts in db.count_missed_retry(
+                conn, channel.id, target.message_id, MAX_PHOTO_ATTEMPTS
+            ):
+                report.photo_failures += 1
+                if attempts >= MAX_PHOTO_ATTEMPTS:
+                    _give_up(report, target.message_id)
+
     notes = list(report.warnings)
     if report.photo_failures:
         notes.append(f"{report.photo_failures} photo(s) not saved")

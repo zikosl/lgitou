@@ -1,10 +1,12 @@
-"""SQL of the collector. Schema: api/lguitou_api/db/migrations/0002_catalog.sql.
+"""SQL of the collector. Schema: api/lguitou_api/db/migrations
+(0002_catalog.sql, 0005_collector_resume.sql).
 
 Connections must be in autocommit mode; transactions are opened explicitly.
 """
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import datetime
 
 import psycopg
 
@@ -20,6 +22,17 @@ class Channel:
     id: int
     username: str
     last_message_id: int
+    # Set while the first read of the channel is unfinished.
+    backfill_before: int | None = None
+
+
+@dataclass(frozen=True)
+class RetryPost:
+    """A stored post with a photo that is still worth trying."""
+
+    message_id: int
+    # Highest message id of the post: differs from message_id for an album.
+    last_message_id: int
 
 
 @dataclass(frozen=True)
@@ -34,6 +47,7 @@ class ImageRow:
     source_url: str | None
     storage_key: str | None
     content_sha256: str | None
+    download_attempts: int = 0
 
 
 @dataclass(frozen=True)
@@ -79,7 +93,10 @@ def active_channels(
     conn: psycopg.Connection, usernames: list[str] | None, limit: int
 ) -> list[Channel]:
     """Active channels, the longest unread first."""
-    query = "SELECT id, username, last_message_id FROM channels WHERE status = 'active'"
+    query = (
+        "SELECT id, username, last_message_id, backfill_before FROM channels "
+        "WHERE status = 'active'"
+    )
     params: list = []
     if usernames:
         query += " AND username = ANY (%s)"
@@ -109,8 +126,8 @@ def find_post(
 
 def post_images(conn: psycopg.Connection, post_id: int) -> dict[int, ImageRow]:
     rows = conn.execute(
-        "SELECT image_no, tg_message_id, source_url, storage_key, content_sha256 "
-        "FROM offer_images WHERE raw_post_id = %s",
+        "SELECT image_no, tg_message_id, source_url, storage_key, content_sha256, "
+        "download_attempts FROM offer_images WHERE raw_post_id = %s",
         (post_id,),
     ).fetchall()
     return {row[0]: ImageRow(*row[1:]) for row in rows}
@@ -158,14 +175,15 @@ def save_post(
     conn: psycopg.Connection,
     channel_id: int,
     post: Post,
-    downloads: Mapping[int, tuple[Photo, StoredImage | None]],
+    downloads: Mapping[int, tuple[Photo, StoredImage | None, int]],
     *,
     content_changed: bool,
 ) -> SaveResult:
     """Write a post and its photo rows in one transaction.
 
-    ``downloads`` maps image_no to the photo just attempted, with None when the
-    download failed. Photos that were not attempted keep their row.
+    ``downloads`` maps image_no to the photo just attempted, the file (None when
+    the download failed) and the new number of failures in a row. Photos that
+    were not attempted keep their row.
     """
     stale: list[str] = []
     with conn.transaction():
@@ -173,7 +191,7 @@ def save_post(
         rows = post_images(conn, post_id)
         images_changed = False
 
-        for image_no, (photo, stored) in downloads.items():
+        for image_no, (photo, stored, attempts) in downloads.items():
             old = rows.get(image_no)
             # A failed re-read of the same photo keeps what we already have.
             if (
@@ -182,6 +200,11 @@ def save_post(
                 and not content_changed
                 and old.tg_message_id == photo.message_id
             ):
+                conn.execute(
+                    "UPDATE offer_images SET download_attempts = %s "
+                    "WHERE raw_post_id = %s AND image_no = %s",
+                    (attempts, post_id, image_no),
+                )
                 continue
             new_sha = stored.content_sha256 if stored else None
             new_key = stored.storage_key if stored else None
@@ -192,9 +215,11 @@ def save_post(
             conn.execute(
                 """
                 INSERT INTO offer_images (raw_post_id, image_no, tg_message_id,
-                    source_url, storage_key, content_sha256, width, height)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                    source_url, storage_key, content_sha256, width, height,
+                    download_attempts)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (raw_post_id, image_no) DO UPDATE SET
+                    download_attempts = excluded.download_attempts,
                     tg_message_id = excluded.tg_message_id,
                     source_url = excluded.source_url,
                     storage_key = excluded.storage_key,
@@ -217,6 +242,7 @@ def save_post(
                     new_sha,
                     stored.width if stored else None,
                     stored.height if stored else None,
+                    attempts,
                 ),
             )
 
@@ -244,6 +270,60 @@ def key_in_use(conn: psycopg.Connection, storage_key: str) -> bool:
         "SELECT EXISTS (SELECT 1 FROM offer_images WHERE storage_key = %s)",
         (storage_key,),
     ).fetchone()[0]
+
+
+def photo_retries(
+    conn: psycopg.Connection, channel_id: int, cutoff: datetime, max_attempts: int
+) -> list[RetryPost]:
+    """Recent posts with a photo that failed fewer than ``max_attempts`` times."""
+    rows = conn.execute(
+        """
+        SELECT p.tg_message_id, p.album_message_ids
+        FROM raw_posts p
+        WHERE p.channel_id = %s AND p.posted_at >= %s AND EXISTS (
+            SELECT 1 FROM offer_images i
+            WHERE i.raw_post_id = p.id
+                AND i.download_attempts > 0 AND i.download_attempts < %s
+        )
+        ORDER BY p.tg_message_id DESC
+        """,
+        (channel_id, cutoff, max_attempts),
+    ).fetchall()
+    return [RetryPost(key, max(album, default=key)) for key, album in rows]
+
+
+def count_missed_retry(
+    conn: psycopg.Connection, channel_id: int, message_id: int, max_attempts: int
+) -> list[int]:
+    """Count a failure for the waiting photos of a post that could not be re-read.
+
+    Return the new number of failures of each of these photos.
+    """
+    rows = conn.execute(
+        """
+        UPDATE offer_images i SET download_attempts = i.download_attempts + 1
+        FROM raw_posts p
+        WHERE i.raw_post_id = p.id AND p.channel_id = %s AND p.tg_message_id = %s
+            AND i.download_attempts > 0 AND i.download_attempts < %s
+        RETURNING i.download_attempts
+        """,
+        (channel_id, message_id, max_attempts),
+    ).fetchall()
+    return [attempts for (attempts,) in rows]
+
+
+def save_progress(
+    conn: psycopg.Connection,
+    channel_id: int,
+    last_message_id: int,
+    backfill_before: int | None,
+) -> None:
+    """Both resume points in one statement, so an interruption cannot split them."""
+    conn.execute(
+        "UPDATE channels SET last_message_id = GREATEST(last_message_id, %s), "
+        "backfill_before = %s WHERE id = %s",
+        (last_message_id, backfill_before, channel_id),
+    )
 
 
 def mark_polled(

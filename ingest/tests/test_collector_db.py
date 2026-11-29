@@ -163,29 +163,77 @@ def test_failed_photo_is_retried(db_conn, sync, transport, build_page, message,
     report = sync()
 
     assert report.photo_failures == 1 and not report.ok
-    assert value(db_conn, "SELECT last_message_id FROM channels") == 1
-    assert rows(db_conn, "SELECT storage_key, content_sha256 FROM offer_images") == [
-        (None, None)
-    ]
+    assert value(db_conn, "SELECT last_message_id FROM channels") == 3
+    assert rows(
+        db_conn,
+        "SELECT storage_key, content_sha256, download_attempts FROM offer_images",
+    ) == [(None, None, 1)]
     mark_processed(db_conn)
     transport.photo(PHOTO_C, make_png())
 
     assert sync().ok
-    assert value(db_conn, "SELECT last_message_id FROM channels") == 3
     assert value(db_conn, "SELECT storage_key IS NOT NULL FROM offer_images")
+    assert value(db_conn, "SELECT download_attempts FROM offer_images") == 0
     assert value(
         db_conn, "SELECT status FROM raw_posts WHERE tg_message_id = 2"
     ) == "pending"
 
 
 def test_old_posts_are_not_collected(db_conn, sync, transport, build_page, message):
-    old = datetime.now(timezone.utc) - timedelta(days=61)
-    transport.page(build_page(message(1, when=old), message(2)))
+    now = datetime.now(timezone.utc)
+    transport.page(build_page(
+        message(1, when=now - timedelta(days=61)),
+        message(2, when=now - timedelta(days=59)),
+        message(3),
+    ))
 
     report = sync()
 
-    assert (report.too_old, report.new) == (1, 1)
-    assert rows(db_conn, "SELECT tg_message_id FROM raw_posts") == [(2,)]
+    assert (report.too_old, report.new) == (1, 2)
+    assert rows(
+        db_conn, "SELECT tg_message_id FROM raw_posts ORDER BY tg_message_id"
+    ) == [(2,), (3,)]
+
+
+def test_first_read_resumes_where_it_stopped(db_conn, sync, transport, build_page,
+                                             message):
+    old = datetime.now(timezone.utc) - timedelta(days=61)
+    transport.page(build_page(message(30)))
+    transport.page(build_page(message(20)), before=30)
+    transport.page(build_page(message(10, when=old)), before=20)
+    state = "SELECT last_message_id, backfill_before FROM channels"
+
+    assert sync(backfill_pages=1).backfill_pending
+    assert rows(db_conn, state) == [(30, 30)]
+
+    assert not sync().backfill_pending
+    assert rows(db_conn, state) == [(30, None)]
+    assert value(db_conn, "SELECT count(*) FROM raw_posts") == 2
+
+
+def test_failing_photo_is_counted_and_given_up(db_conn, sync, transport, build_page,
+                                               message):
+    transport.page(build_page(message(10, photos=[PHOTO_C, PHOTO_B])))
+    transport.routes[PHOTO_C] = transport.routes[PHOTO_B] = Response(404, {})
+    transport.page(build_page(), before=10)
+    sync()
+    db_conn.execute("UPDATE channels SET last_message_id = 50")
+    transport.page(build_page(message(50)))
+    # Read again once, then the post disappears.
+    transport.page(build_page(message(10, photos=[PHOTO_C, PHOTO_B])), before=12)
+    attempts = "SELECT download_attempts FROM offer_images ORDER BY image_no"
+
+    sync()
+    assert rows(db_conn, attempts) == [(2,), (2,)]
+
+    transport.page(build_page(message(9)), before=12)
+    for _ in range(collector.MAX_PHOTO_ATTEMPTS - 2):
+        sync()
+    assert rows(db_conn, attempts) == [(5,), (5,)]
+    transport.requests.clear()
+
+    assert sync().ok
+    assert transport.requests == [f"https://t.me/s/{CHANNEL}"]
 
 
 def test_gap_keeps_the_resume_point(db_conn, sync, transport, build_page, message):

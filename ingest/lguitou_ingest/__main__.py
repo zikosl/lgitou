@@ -72,7 +72,12 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--limit", type=_between(1, 20), default=DEFAULT_LIMIT,
                         help="channels per run (default 5)")
     parser.add_argument("--max-pages", type=_between(1, 50),
-                        default=collector.DEFAULT_MAX_PAGES)
+                        default=collector.DEFAULT_MAX_PAGES,
+                        help="pages per channel for new messages (default 5)")
+    parser.add_argument("--backfill-pages", type=_between(1, 200),
+                        default=collector.DEFAULT_BACKFILL_PAGES,
+                        help="pages per channel and per run for the first read "
+                        "(default 100); the next run resumes")
     parser.add_argument("--max-age-days", type=_between(1, 60),
                         default=collector.DEFAULT_MAX_AGE_DAYS)
     parser.add_argument("--data-dir", type=Path, default=REPO_ROOT / "data")
@@ -236,6 +241,7 @@ def _collect(args, fetcher: Fetcher) -> int:
                 LocalStorage(args.data_dir / "images"),
                 channels,
                 max_pages=args.max_pages,
+                backfill_pages=args.backfill_pages,
                 max_age_days=args.max_age_days,
             )
     except (ImportError, psycopg.Error, OSError, RuntimeError, ValueError) as error:

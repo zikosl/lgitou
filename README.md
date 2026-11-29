@@ -32,6 +32,12 @@ customer-voice محاكاة، ماشي زبائن حقيقيين. والـ juris
 
 تستحق: Docker Desktop (يكون محلول) و Python 3.12. الأمر `make` ماشي لازم.
 
+في Windows استعمل `py -3.12` (ماشي `python`)، باش ما يتخدمش إصدار آخر. تأكد بلي راه مثبت:
+
+```powershell
+py -3.12 --version
+```
+
 ### أول مرة (PowerShell، في جذر المشروع)
 
 1. انسخ ملف الإعدادات (مرة وحدة برك، باش ما تمسحش `.env` اللي عندك):
@@ -40,7 +46,7 @@ customer-voice محاكاة، ماشي زبائن حقيقيين. والـ juris
    ```
 2. افتح `.env` وعمّر `POSTGRES_PASSWORD` و `REDIS_PASSWORD` بحروف وأرقام برك. هذا الأمر يعطيك كلمة سر، دير وحدة لكل خانة:
    ```powershell
-   python -c "import secrets; print(secrets.token_hex(24))"
+   py -3.12 -c "import secrets; print(secrets.token_hex(24))"
    ```
 3. ثبّت وشغّل وجرّب: `install` ثم `up` ثم `test` (الأوامر في الجدول).
 
@@ -48,7 +54,7 @@ customer-voice محاكاة، ماشي زبائن حقيقيين. والـ juris
 
 | make | الأمر المباشر |
 |---|---|
-| `make install` | `python -m venv .venv` ثم `.venv\Scripts\python.exe -m pip install -r requirements-dev.txt` |
+| `make install` | `py -3.12 -m venv .venv` ثم `.venv\Scripts\python.exe -m pip install -r requirements-dev.txt` |
 | `make up` | `docker compose up -d --wait` |
 | `make down` | `docker compose down` |
 | `make ps` | `docker compose ps` |
@@ -64,7 +70,12 @@ customer-voice محاكاة، ماشي زبائن حقيقيين. والـ juris
 
 - ترتيب قاعدة البيانات: `up` ثم `migrate` ثم `seed`. تقدر تعاودهم بلا مشكل.
 - ما تبدلش ملف SQL تطبق من قبل في `api/lguitou_api/db/migrations`: زيد ملف جديد برقم أكبر.
-- اختبارات قاعدة البيانات تتفوت (skip) إذا PostgreSQL مطفي. تخدم غير على قاعدة `lguitou_test` وتمسحها في كل اختبار.
+- اختبارات قاعدة البيانات تتفوت (skip) في زوج حالات برك: PostgreSQL مطفي، ولا ما كانش `POSTGRES_PASSWORD` ولا `TEST_DATABASE_URL`. كلمة سر غالطة ولا مشكل آخر يخرج خطأ. تخدم غير على قاعدة اسمها يخلاص بـ `_test` (العادية `lguitou_test`) وتمسحها في كل اختبار.
+- قبل ما تقول بلي كلش صحيح، شغّل الاختبارات بـ `REQUIRE_DB=1`: أي skip يولي خطأ. لازم 0 fail و 0 skip.
+  ```powershell
+  $env:REQUIRE_DB="1"; .venv\Scripts\python.exe -m pytest; Remove-Item Env:REQUIRE_DB
+  ```
+  بـ make: `make test REQUIRE_DB=1`.
 - PostgreSQL و Redis محلولين غير على جهازك (`127.0.0.1`).
 - إذا البور 5432 ولا 6379 مشغول، بدّل `POSTGRES_PORT` ولا `REDIS_PORT` في `.env`.
 - اسم المستخدم وكلمة سر PostgreSQL يتسجلو في أول `up`. إذا بدلتهم في `.env` من بعد، القاعدة ما تتبدلش وحدها.
@@ -97,6 +108,8 @@ customer-voice محاكاة، ماشي زبائن حقيقيين. والـ juris
 
 - التصاور تتخزن في `data\images`. مجلد `data` ما يدخلش في git.
 - ما يجمعش البوستات اللي فاتو 60 يوم (التطبيق ما يوريش عروض أقدم من هكا).
+- أول قراية لقناة تغطي 60 يوم كاملين (حتى 100 صفحة، تتبدل بـ `--backfill-pages`). إذا حبست في الوسط يطلع `backfill=pending`، وعاود شغّل نفس الأمر باش يكمل.
+- تصويرة تفشل 5 مرات: يخليها ويكمل (`given_up=` في الملخص).
 - النتيجة (exit code): `0` مليح، `1` كاين مشكل (اقرا الرسائل)، `2` الأمر غالط، `3` Telegram طلب منا نستناو.
 - إذا طلعت `FLOOD`، ما تمسحش `data\collector_cooldown` وما تعاودش حتى يفوت الوقت.
 - إذا طلعت `gap`، عاود بـ `--max-pages 20`.
