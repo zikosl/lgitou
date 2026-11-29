@@ -1,6 +1,6 @@
 """Integration tests: runner, seed and the rules the database enforces.
 
-Skipped when no PostgreSQL server answers (see conftest.py).
+Skipped only when there is no database to test against (see conftest.py).
 """
 
 import threading

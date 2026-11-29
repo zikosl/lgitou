@@ -2,12 +2,12 @@
 
 All pages built here are SYNTHETIC (see fixtures/synthetic_channel_page.html).
 
-Database tests run only against a database whose name ends with ``_test``, wipe
-it first, and are skipped when no PostgreSQL server answers.
+Database tests run only against a database whose name ends with ``_test`` and
+wipe it first. When they may be skipped is decided in
+api/lguitou_api/db/testing.py. With REQUIRE_DB=1 they are never skipped.
 """
 
 import http.client
-import os
 from datetime import datetime, timedelta, timezone
 from html import escape
 from pathlib import Path
@@ -17,7 +17,6 @@ import pytest
 from lguitou_ingest.net import Fetcher, Response
 
 FIXTURES = Path(__file__).with_name("fixtures")
-TEST_SUFFIX = "_test"
 CHANNEL = "synthetic_shop"
 
 
@@ -164,57 +163,28 @@ def make_png():
     return make
 
 
-def _target(psycopg) -> str:
-    explicit = os.environ.get("TEST_DATABASE_URL")
-    if explicit:
-        return explicit
-    password = os.environ.get("POSTGRES_PASSWORD")
-    if not password:
-        pytest.skip("no test database: set POSTGRES_PASSWORD or TEST_DATABASE_URL")
-    return psycopg.conninfo.make_conninfo(
-        host="127.0.0.1",
-        port=os.environ.get("POSTGRES_PORT") or "5432",
-        user=os.environ.get("POSTGRES_USER") or "lguitou",
-        password=password,
-        dbname="lguitou" + TEST_SUFFIX,
-    )
+@pytest.fixture(scope="session")
+def test_database() -> str:
+    """Return the connection string of the test database, creating it if needed."""
+    # Imported here so that tests without a database do not depend on these
+    # packages. A broken import fails the database tests: it never skips them.
+    # Importing config loads the repository .env file.
+    from lguitou_api import config  # noqa: F401
+    from lguitou_api.db.testing import ensure_test_database
+
+    return ensure_test_database()
 
 
 @pytest.fixture
-def db_conn():
+def db_conn(test_database):
     """A freshly migrated test database."""
-    psycopg = pytest.importorskip("psycopg")
-    from psycopg import conninfo, sql
-
-    # Importing config loads the repository .env file.
-    pytest.importorskip("lguitou_api.config")
+    import psycopg
     from lguitou_api.db.migrate import migrate
+    from lguitou_api.db.testing import CONNECT_TIMEOUT, TEST_SUFFIX
 
-    target = _target(psycopg)
-    name = conninfo.conninfo_to_dict(target).get("dbname") or ""
-    if not name.endswith(TEST_SUFFIX):
-        pytest.fail(f"refusing to run: the test database name must end with {TEST_SUFFIX}")
-
-    def open_connection(info):
-        return psycopg.connect(info, autocommit=True, connect_timeout=3)
-
-    try:
-        conn = open_connection(target)
-    except psycopg.OperationalError as first_error:
-        try:
-            server = open_connection(conninfo.make_conninfo(target, dbname="postgres"))
-        except psycopg.OperationalError:
-            pytest.skip(f"PostgreSQL is not reachable: {first_error}")
-        with server:
-            exists = server.execute(
-                "SELECT 1 FROM pg_database WHERE datname = %s", (name,)
-            ).fetchone()
-            if exists:
-                raise
-            server.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
-        conn = open_connection(target)
-
-    with conn:
+    with psycopg.connect(
+        test_database, autocommit=True, connect_timeout=CONNECT_TIMEOUT
+    ) as conn:
         # Checked on the live connection, before anything destructive.
         current = conn.execute("SELECT current_database()").fetchone()[0]
         assert current.endswith(TEST_SUFFIX), f"not a test database: {current}"

@@ -1,4 +1,6 @@
 # Installs both Python packages in editable mode. Run pip from the repository root.
 # Versions are pinned in api/pyproject.toml and ingest/pyproject.toml.
+# Indirect dependencies are pinned in constraints.txt.
+-c constraints.txt
 -e ./api[dev]
 -e ./ingest[dev]

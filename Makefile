@@ -2,7 +2,7 @@
 # No make on Windows? README.md lists the raw command behind each target.
 
 ifeq ($(OS),Windows_NT)
-SYSTEM_PYTHON ?= python
+SYSTEM_PYTHON ?= py -3.12
 VENV_PYTHON := .venv/Scripts/python.exe
 else
 SYSTEM_PYTHON ?= python3.12
@@ -34,6 +34,7 @@ ps:
 logs:
 	$(COMPOSE) logs -f --tail=100
 
+# "make test REQUIRE_DB=1" fails instead of skipping the database tests.
 test:
 	$(VENV_PYTHON) -m pytest
 
