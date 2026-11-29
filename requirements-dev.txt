@@ -2,5 +2,5 @@
 # Versions are pinned in api/pyproject.toml and ingest/pyproject.toml.
 # Indirect dependencies are pinned in constraints.txt.
 -c constraints.txt
--e ./api[dev]
+-e ./api[dev,ml]
 -e ./ingest[dev]

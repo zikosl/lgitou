@@ -17,6 +17,16 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Photo search: image decoding, pHash, OpenCLIP on CPU. Only the processes that
+# handle images need it. On Linux, take the CPU build of torch and torchvision
+# from https://download.pytorch.org/whl/cpu (the PyPI wheels there carry CUDA).
+ml = [
+    "torch==2.15.0",
+    "torchvision==0.29.2",
+    "open_clip_torch==4.2.2",
+    "Pillow==13.0.0",
+    "ImageHash==4.3.2",
+]
 dev = [
     "pytest==8.4.2",
     "httpx==0.28.1",
