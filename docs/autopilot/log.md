@@ -20,3 +20,9 @@ CHAPTER DONE · Week 1 council recorded (0004) · autopilot stops here
 - Mounir: permissions OK, WebSearch OK pour 03, seuil 25 000 DA OK. S0 pas encore fait: sauter S0. Refaire W1-3 (vérifier), puis continuer.
 - Mounir: permissions OK, WebSearch OK pour 03, seuil 25 000 DA OK. S0 pas encore fait: sauter S0. Refaire W1-3 (vérifier), puis continuer.
 - Mounir: permissions OK, WebSearch OK pour 03, seuil 25 000 DA OK. S0 pas encore fait: sauter S0. Refaire W1-3 (vérifier), puis continuer.
+2026-11-29 23:27 · RESUME · Mounir note: permissions OK, WebSearch OK for 03, cap 25 000 DA OK, S0 skipped (0004 start condition overridden by owner), verify W1-3 then continue · branch autopilot/engine (was master, no push)
+2026-11-29 23:27 · W1-1 · done · D2 REQUIRE_DB + strict skip, D3 py -3.12, starlette pinned + constraints.txt · REQUIRE_DB=1 checked: 64 errors, no silent skip · next W1-2
+2026-11-29 23:27 · W1-2 · written, DB part NOT RUN [~] · D1 resumable 60 d backfill, D4 give up after 5 runs (migration 0005), D5 59 d test · 17 DB tests skipped, 0005 never executed · next W1-3
+2026-11-29 23:27 · W1-3 · NOT GREEN · ok: commits, venv 3.12, install, 223 pass · missing: docker not found, no .env, migrate + seed not run, REQUIRE_DB=1: 223 pass 64 errors · skipped on Mounir order · next 03 / W1-5
+note: run tests = python -S -c "import site,sys; sys.path.insert(0,'.'); site.addsitedir('.venv/Lib/site-packages'); import pytest; sys.exit(pytest.main(['-q','-p','no:cacheprovider']))" (without -S global packages win)
+STOP W1-3 · Mounir: install Docker Desktop (not found on PC), copy .env.example -> .env + 2 passwords, then README: up, migrate x2, seed x2, REQUIRE_DB=1 pytest = 0 fail 0 skip

@@ -15,8 +15,8 @@ STOP = وقّف واستنى Mounir (دراهم، شراء، حساب، نشر،
 
 ## قبل المهمة 07 (قرار 0004) · بالترتيب
 07-13 ما يبداو حتى تولي S0 خضرا (docs/decisions/0004-week1-chapter-end.md، «شروط البداية»).
-- [ ] W1-1. backend-dev: D2 (`REQUIRE_DB=1`، skip غير في connection refused، api وingest) وD3 (`py -3.12`). العيوب في docs/councils/2026-11-29-week1-chapter-end/06-qa-tester.md.
-- [ ] W1-2. ingestion-engineer: D1 + D5 (أول قراية تغطي 60 يوم، test بـ 59 يوم) وD4 (حد محاولات للتصويرة).
+- [x] W1-1. backend-dev: D2 (`REQUIRE_DB=1`، skip غير في connection refused، api وingest) وD3 (`py -3.12`). العيوب في docs/councils/2026-11-29-week1-chapter-end/06-qa-tester.md.
+- [~] W1-2. ingestion-engineer: D1 + D5 (أول قراية تغطي 60 يوم، test بـ 59 يوم) وD4 (حد محاولات للتصويرة).
 - [ ] W1-3. STOP: Mounir يوصل لـ S0 (commit، Python 3.12، docker، migrate + seed مرتين، pytest بـ 0 fail و0 skip).
 - [ ] W1-4. ingestion-engineer: S1 (dry-run حتى 5 قنوات، تصليح parser، 30 بوست حقيقي في `/data/` برك). يستنى W1-3 وروابط القنوات.
 - [ ] W1-5. ingestion-engineer: تغطية التليفون والأسماء قبل الإرسال للـ LLM + test، وHTML يتمسح في 7 أيام.
