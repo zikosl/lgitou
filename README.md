@@ -124,6 +124,19 @@ py -3.12 --version
 - إذا طلعت `gap`، عاود بـ `--max-pages 20`.
 - الأمر يخدم مرة وحدة ويحبس. التشغيل التلقائي كل 10 دقايق ما زال ما تركبش.
 
+### Extraction (post → offre)
+
+```powershell
+.venv\Scripts\python.exe -m lguitou_ingest.extract
+```
+
+- Tsawer bla texte: offre wa7da, champs ferghin, bla ta model. Bla texte bla tsawer: skipped.
+- Post b texte: yro7 l model (Claude Haiku 5.5) ghir ila mol l qanat 3ta accord ktabi (`ai_consent_at`, chouf lta7t) w l post tnchar mba3d l'accord. Sinon yeb9a `pending`.
+- L model ychouf ghir l texte l mghetti (bla tel, bla liens, bla @). L contact yetqra 3andna.
+- Prix wela quantité li ma rahomch mktoubin f l post yewliw ferghin.
+- Key: `LGUITOU_ANTHROPIC_API_KEY` f `.env`, m3a `LLM_BUDGET_USD` (obligatoire). **Ma techri key qbel ma lawyer yjaweb 3la l'envoi barra l bled (docs/decisions/0005).**
+- Prompt, tel wela texte ma yettab3ouch: ghir a3dad (posts, tokens, USD).
+
 ### Recherche taswira (pHash + CLIP)
 
 Qa3ida (docs/decisions/0005): ta post wela taswira 7a9i9iya ma tro7 l model (7atta local) bla accord ktabi ta3 mol l qanat.

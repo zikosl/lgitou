@@ -16,6 +16,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Reading posts with a model (lguitou_ingest.extract).
+llm = [
+    "anthropic==2.14.0",
+]
 dev = [
     "pytest==8.4.2",
 ]

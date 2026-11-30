@@ -3,4 +3,4 @@
 # Indirect dependencies are pinned in constraints.txt.
 -c constraints.txt
 -e ./api[dev,ml]
--e ./ingest[dev]
+-e ./ingest[dev,llm]

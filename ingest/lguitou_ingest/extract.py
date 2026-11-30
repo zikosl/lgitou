@@ -1,0 +1,396 @@
+"""Turn collected posts into offers.
+
+    python -m lguitou_ingest.extract
+
+The queue is raw_posts.status = 'pending', read by one worker.
+
+* Photos without text: one offer with empty fields, without any model.
+* Neither text nor photo: skipped.
+* Text: read by a model, only when the channel owner agreed in writing
+  (docs/decisions/0005) and only for posts published after that agreement.
+  Otherwise the post waits. Only the masked text is sent: contacts are read here.
+
+Spending stops before LLM_BUDGET_USD is passed. Only counts are printed.
+"""
+
+import argparse
+import json
+import os
+import re
+import sys
+from dataclasses import dataclass, field
+from datetime import timedelta
+from decimal import Decimal, InvalidOperation
+
+import psycopg
+
+from lguitou_ingest import answer as answers
+from lguitou_ingest import llm
+from lguitou_ingest.masking import Contacts, has_readable_mobile, mask_for_llm
+
+LOCK_KEY = 4_917_302_208_447_211_090
+OFFER_LIFETIME = timedelta(days=60)
+# Telegram messages hold 4096 characters at most.
+MAX_INPUT_CHARS = 6000
+MAX_PHONES = 3
+KEY_VARIABLE = "LGUITOU_ANTHROPIC_API_KEY"
+BUDGET_VARIABLE = "LLM_BUDGET_USD"
+
+
+@dataclass
+class Report:
+    # Posts read by the model and turned into offers.
+    extracted: int = 0
+    photo_only: int = 0
+    skipped: int = 0
+    failed: int = 0
+    # Text posts left pending: no agreement, no key, or published before it.
+    waiting: int = 0
+    # Changed while being read: picked up again by the next run.
+    changed: int = 0
+    offers: int = 0
+    rejected_prices: int = 0
+    rejected_quantities: int = 0
+    calls: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cost_usd: Decimal = field(default_factory=Decimal)
+    # Why model reading stopped early, if it did.
+    stopped: str | None = None
+
+    def summary(self) -> str:
+        text = (
+            f"extracted={self.extracted} photo_only={self.photo_only} "
+            f"skipped={self.skipped} failed={self.failed} waiting={self.waiting} "
+            f"changed={self.changed} offers={self.offers} "
+            f"rejected_prices={self.rejected_prices} "
+            f"rejected_quantities={self.rejected_quantities} calls={self.calls} "
+            f"tokens_in={self.input_tokens} tokens_out={self.output_tokens} "
+            f"cost_usd={self.cost_usd:.6f}"
+        )
+        return f"{text} stopped={self.stopped}" if self.stopped else text
+
+
+@dataclass(frozen=True)
+class Post:
+    id: int
+    body: str
+    content_hash: str
+    has_photos: bool
+    # The agreement covers this post.
+    agreed: bool
+
+
+_NEXT = """
+    SELECT p.id, coalesce(p.body, ''), p.content_hash,
+        EXISTS (SELECT 1 FROM offer_images i WHERE i.raw_post_id = p.id),
+        coalesce(p.posted_at >= c.ai_consent_at, false)
+    FROM raw_posts p JOIN channels c ON c.id = p.channel_id
+    WHERE p.status = 'pending' AND p.id > %(after)s
+        AND c.status IN ('active', 'paused')
+        AND p.posted_at > now() - %(lifetime)s
+    ORDER BY p.id
+    LIMIT 100
+"""
+
+# Locks the post and its channel, and tells whether what was read is still true.
+_STILL = """
+    SELECT coalesce(p.posted_at >= c.ai_consent_at, false)
+    FROM raw_posts p JOIN channels c ON c.id = p.channel_id
+    WHERE p.id = %s AND p.content_hash = %s AND p.status = 'pending'
+        AND c.status IN ('active', 'paused')
+    FOR UPDATE OF p FOR SHARE OF c
+"""
+
+_UPSERT = """
+    INSERT INTO offers (raw_post_id, channel_id, item_no, category_id, title,
+        price_dzd, price_unit, units_per_price, min_qty, variants, wilaya_code,
+        contact_phone, contact_handle, extractor, posted_at, expires_at)
+    SELECT p.id, p.channel_id, %(item_no)s,
+        (SELECT id FROM categories WHERE slug = %(category)s), %(title)s,
+        %(price)s, %(unit)s, %(units)s, %(min_qty)s, %(variants)s::jsonb,
+        %(wilaya)s, %(phone)s, %(handle)s, %(extractor)s, p.posted_at,
+        p.posted_at + %(lifetime)s
+    FROM raw_posts p WHERE p.id = %(post)s
+    ON CONFLICT (raw_post_id, item_no) DO UPDATE SET
+        category_id = excluded.category_id,
+        title = excluded.title,
+        price_dzd = excluded.price_dzd,
+        price_unit = excluded.price_unit,
+        units_per_price = excluded.units_per_price,
+        min_qty = excluded.min_qty,
+        variants = excluded.variants,
+        wilaya_code = excluded.wilaya_code,
+        contact_phone = excluded.contact_phone,
+        contact_handle = excluded.contact_handle,
+        extractor = excluded.extractor,
+        posted_at = excluded.posted_at,
+        expires_at = excluded.expires_at,
+        -- What was computed from the old title is no longer true.
+        title_norm = CASE WHEN offers.title IS DISTINCT FROM excluded.title
+            THEN NULL ELSE offers.title_norm END,
+        phonetic_key = CASE WHEN offers.title IS DISTINCT FROM excluded.title
+            THEN NULL ELSE offers.phonetic_key END,
+        text_emb = CASE WHEN offers.title IS DISTINCT FROM excluded.title
+            THEN NULL ELSE offers.text_emb END,
+        -- A hidden or removed offer stays so.
+        status = CASE WHEN offers.status IN ('hidden', 'removed')
+            THEN offers.status ELSE 'active' END,
+        updated_at = now()
+    RETURNING id
+"""
+
+
+def _mark(conn: psycopg.Connection, post: int, status: str, error: str | None = None):
+    conn.execute(
+        "UPDATE raw_posts SET status = %s, processed_at = now(), last_error = %s "
+        "WHERE id = %s",
+        (status, error, post),
+    )
+
+
+def _write(
+    conn: psycopg.Connection,
+    post: Post,
+    items: tuple[answers.Item, ...],
+    contacts: Contacts,
+    extractor: str | None,
+) -> None:
+    """Replace the offers of a post. The caller holds the transaction and lock."""
+    others = (*contacts.handles, *contacts.links)
+    first = None
+    for number, item in enumerate(items):
+        variants = {
+            key: list(values)
+            for key, values in (("colors", item.colors), ("sizes", item.sizes))
+            if values
+        }
+        offer = conn.execute(
+            _UPSERT,
+            {
+                "post": post.id,
+                "item_no": number,
+                "category": item.category,
+                "title": item.title,
+                "price": item.price_dzd,
+                "unit": item.price_unit,
+                "units": item.units_per_price,
+                "min_qty": item.min_qty,
+                "variants": json.dumps(variants, ensure_ascii=False),
+                "wilaya": item.wilaya_code,
+                "phone": ", ".join(contacts.phones[:MAX_PHONES]) or None,
+                "handle": others[0] if others else None,
+                "extractor": extractor,
+                "lifetime": OFFER_LIFETIME,
+            },
+        ).fetchone()[0]
+        first = offer if first is None else first
+    conn.execute(
+        "DELETE FROM offers WHERE raw_post_id = %s AND item_no >= %s",
+        (post.id, len(items)),
+    )
+    # Which photo shows which item is not known: they all go with the first one.
+    conn.execute(
+        "UPDATE offer_images SET offer_id = %s WHERE raw_post_id = %s",
+        (first, post.id),
+    )
+
+
+def _without_text(conn: psycopg.Connection, post: Post, report: Report) -> None:
+    items = (answers.Item(),) if post.has_photos else ()
+    with conn.transaction():
+        if conn.execute(_STILL, (post.id, post.content_hash)).fetchone() is None:
+            report.changed += 1
+            return
+        _write(conn, post, items, Contacts(), None)
+        _mark(conn, post.id, "processed" if items else "skipped")
+    if items:
+        report.photo_only += 1
+        report.offers += 1
+    else:
+        report.skipped += 1
+
+
+def _worst_cost(model: str, *parts: str) -> Decimal:
+    # A token is at least one byte: the byte count is a safe upper bound. The
+    # margin covers what the API adds around the request.
+    tokens = sum(len(part.encode("utf-8")) for part in parts) + 1000
+    return llm.cost_usd(model, tokens, llm.MAX_OUTPUT_TOKENS)
+
+
+def spent_usd(conn: psycopg.Connection) -> Decimal:
+    return conn.execute("SELECT coalesce(sum(cost_usd), 0) FROM llm_usage").fetchone()[0]
+
+
+def _call(
+    conn: psycopg.Connection,
+    client: llm.LLMClient,
+    post: Post,
+    text: str,
+    schema: dict,
+    budget: Decimal,
+    report: Report,
+) -> llm.Answer | None:
+    """One model call, counted before it is made. None: stop calling."""
+    system = answers.SYSTEM_PROMPT
+    worst = _worst_cost(client.model, system, text, json.dumps(schema))
+    if spent_usd(conn) + worst > budget:
+        report.stopped = "budget"
+        return None
+    usage = conn.execute(
+        "INSERT INTO llm_usage (model, raw_post_id, input_tokens, output_tokens, "
+        "cost_usd) VALUES (%s, %s, 0, 0, %s) RETURNING id",
+        (client.model, post.id, worst),
+    ).fetchone()[0]
+    try:
+        reply = client.extract(system, text, schema)
+    except llm.LLMUnavailable as error:
+        if not error.may_be_billed:
+            conn.execute("DELETE FROM llm_usage WHERE id = %s", (usage,))
+        report.stopped = str(error)
+        return None
+    cost = llm.cost_usd(client.model, reply.input_tokens, reply.output_tokens)
+    conn.execute(
+        "UPDATE llm_usage SET input_tokens = %s, output_tokens = %s, cost_usd = %s, "
+        "settled = true WHERE id = %s",
+        (reply.input_tokens, reply.output_tokens, cost, usage),
+    )
+    report.calls += 1
+    report.input_tokens += reply.input_tokens
+    report.output_tokens += reply.output_tokens
+    report.cost_usd += cost
+    return reply
+
+
+def _fail(conn: psycopg.Connection, post: Post, reason: str, report: Report) -> None:
+    with conn.transaction():
+        if conn.execute(_STILL, (post.id, post.content_hash)).fetchone() is None:
+            report.changed += 1
+            return
+        _mark(conn, post.id, "failed", reason)
+    report.failed += 1
+
+
+def _with_text(
+    conn: psycopg.Connection,
+    client: llm.LLMClient,
+    post: Post,
+    categories: list[str],
+    budget: Decimal,
+    report: Report,
+) -> None:
+    masked = mask_for_llm(post.body[:MAX_INPUT_CHARS])
+    if has_readable_mobile(masked.text):
+        _fail(conn, post, "not sent: a phone number may be left after masking", report)
+        return
+    # The post cannot close the tag that marks it as data.
+    body = re.sub(r"(?i)</?\s*post\s*>", " ", masked.text)
+    schema = answers.schema(categories)
+    reply = _call(
+        conn, client, post, f"<post>\n{body}\n</post>", schema, budget, report
+    )
+    if reply is None:
+        report.waiting += 1
+        return
+    if reply.text is None:
+        _fail(conn, post, f"no complete answer: {reply.stop_reason}", report)
+        return
+    try:
+        result = answers.read_answer(reply.text, body, categories)
+    except answers.InvalidAnswer as error:
+        _fail(conn, post, f"invalid answer: {error}", report)
+        return
+
+    with conn.transaction():
+        row = conn.execute(_STILL, (post.id, post.content_hash)).fetchone()
+        # The post changed, or the agreement was withdrawn: nothing is kept.
+        if row is None or not row[0]:
+            report.changed += 1
+            return
+        _write(conn, post, result.items, masked.contacts, client.model)
+        _mark(conn, post.id, "processed" if result.items else "skipped")
+    if result.items:
+        report.extracted += 1
+        report.offers += len(result.items)
+    else:
+        report.skipped += 1
+    report.rejected_prices += result.rejected_prices
+    report.rejected_quantities += result.rejected_quantities
+
+
+def process_pending(
+    conn: psycopg.Connection,
+    client: llm.LLMClient | None = None,
+    *,
+    budget_usd: Decimal = Decimal(0),
+    limit: int | None = None,
+) -> Report:
+    """Treat pending posts. ``conn`` autocommits. ``limit`` caps model calls."""
+    report = Report()
+    categories = [
+        row[0] for row in conn.execute("SELECT slug FROM categories ORDER BY slug")
+    ]
+    after = 0
+    while True:
+        rows = conn.execute(
+            _NEXT, {"after": after, "lifetime": OFFER_LIFETIME}
+        ).fetchall()
+        if not rows:
+            return report
+        after = rows[-1][0]
+        for post in (Post(*row) for row in rows):
+            if not post.body.strip():
+                _without_text(conn, post, report)
+            elif (
+                client is None
+                or not post.agreed
+                or report.stopped
+                or (limit is not None and report.calls >= limit)
+            ):
+                report.waiting += 1
+            else:
+                _with_text(conn, client, post, categories, budget_usd, report)
+
+
+def _budget(environ) -> Decimal:
+    try:
+        budget = Decimal(environ.get(BUDGET_VARIABLE, "").strip())
+    except InvalidOperation:
+        budget = Decimal(0)
+    if not budget.is_finite() or budget <= 0:
+        raise ValueError(f"set {BUDGET_VARIABLE} to the most that may be spent, in USD")
+    return budget
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m lguitou_ingest.extract")
+    parser.add_argument("--limit", type=int, help="most model calls in this run")
+    args = parser.parse_args(argv)
+
+    try:
+        from lguitou_api import config
+
+        url = config.database_url()
+        key = os.environ.get(KEY_VARIABLE, "").strip()
+        client, budget = None, Decimal(0)
+        if key:
+            budget = _budget(os.environ)
+            client = llm.AnthropicClient(key)
+        with psycopg.connect(url, autocommit=True, connect_timeout=10) as conn:
+            if not conn.execute(
+                "SELECT pg_try_advisory_lock(%s)", (LOCK_KEY,)
+            ).fetchone()[0]:
+                print("extract: another run is in progress", file=sys.stderr)
+                return 1
+            report = process_pending(conn, client, budget_usd=budget, limit=args.limit)
+    except (ImportError, psycopg.Error, OSError, RuntimeError, ValueError) as error:
+        print(f"extract: {type(error).__name__}: {error}", file=sys.stderr)
+        return 1
+    if client is None:
+        print(f"extract: no {KEY_VARIABLE}, text posts wait")
+    print(f"extract: {report.summary()}")
+    return 1 if report.failed or report.stopped else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

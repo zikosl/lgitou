@@ -90,6 +90,11 @@ def _shadow(text: str) -> tuple[str, list[int]]:
     return "".join(chars), origin
 
 
+def plain_form(text: str) -> str:
+    """``text`` with ASCII digits and one kind of space, dash and alef."""
+    return _shadow(text)[0]
+
+
 def _replace(
     text: str,
     find: Callable[[str], list[tuple[int, int]]],
@@ -237,6 +242,20 @@ def _find_phones(shadow: str) -> list[tuple[int, int]]:
                     continue
             found.append(match.span())
     return found
+
+
+# A second, simpler look, independent from the patterns above.
+_MOBILE_LEFT = re.compile(
+    r"(?<![0-9])(?:(?:\+|00)?213[ .\-]?|0)[567](?:[ .\-]?[0-9]){8}(?![0-9])"
+)
+
+
+def has_readable_mobile(text: str) -> bool:
+    """True when an Algerian mobile number can still be read in ``text``."""
+    return any(
+        not _is_size_list(match[0])
+        for match in _MOBILE_LEFT.finditer(plain_form(text))
+    )
 
 
 def normalize_phone(value: str) -> str:
