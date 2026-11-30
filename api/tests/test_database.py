@@ -269,7 +269,7 @@ def test_search_columns_and_embeddings_work(db):
     vector = "[" + ",".join(["1"] + ["0"] * 511) + "]"
     db.execute(
         "INSERT INTO offer_images (raw_post_id, image_no, tg_message_id, phash, "
-        "clip_emb) VALUES (%s, 0, 10, %s::bit(64), %s::vector)",
+        "clip_emb) VALUES (%s, 0, 10, %s::bit(64), %s::halfvec)",
         (post, "10" * 32, vector),
     )
 
@@ -281,7 +281,14 @@ def test_search_columns_and_embeddings_work(db):
     ) == 1
     # Fails if the database locale makes pg_trgm ignore Arabic letters.
     assert one(db, "SELECT similarity(%s, %s) > 0", ("شنطه", "شنطه جلد"))
-    assert one(db, "SELECT clip_emb <=> %s::vector FROM offer_images", (vector,)) == 0
+    assert one(db, "SELECT clip_emb <=> %s::halfvec FROM offer_images", (vector,)) == 0
+    # Every embedding column is half precision, with its HNSW index.
+    assert one(
+        db,
+        "SELECT count(*) FROM pg_indexes WHERE schemaname = 'public' "
+        "AND indexdef LIKE '%%USING hnsw%%halfvec_cosine_ops%%'",
+        (),
+    ) == 3
 
 
 # Plans and subscriptions

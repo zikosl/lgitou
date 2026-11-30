@@ -98,9 +98,10 @@ def test_the_centroid_is_the_mean_of_the_photos(db, shop):
     cluster_offers(db)
 
     similarity = db.execute(
-        "SELECT 1 - (centroid <=> %s::vector) FROM products", (to_pgvector(vector()),)
+        "SELECT 1 - (centroid <=> %s::halfvec) FROM products", (to_pgvector(vector()),)
     ).fetchone()[0]
-    assert similarity == pytest.approx(math.cos(math.acos(0.96) / 2), abs=1e-5)
+    # Half precision in the database.
+    assert similarity == pytest.approx(math.cos(math.acos(0.96) / 2), abs=1e-3)
 
 
 def test_a_nearly_identical_hash_is_enough(db, shop):

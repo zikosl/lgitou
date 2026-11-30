@@ -25,7 +25,7 @@ import psycopg
 
 from lguitou_api.config import REPO_ROOT, database_url
 from lguitou_api.search import images, settings
-from lguitou_api.search.embed import Embedder, EmbedderUnavailable, load_clip
+from lguitou_api.search.embed import Embedder, EmbedderUnavailable, load_embedder
 from lguitou_api.search.nearest import ImageHit, nearest_images
 from lguitou_api.search.results import Group, Tier, photo_results, tier_of
 
@@ -421,7 +421,7 @@ def main(argv: list[str] | None = None, embedder: Embedder | None = None) -> int
         return _stop(f"photo files missing for {len(absent)}: {', '.join(absent[:10])}")
 
     try:
-        embedder = embedder or load_clip()
+        embedder = embedder or load_embedder()
         url = args.database_url or database_url()
         with psycopg.connect(url, autocommit=True, connect_timeout=10) as conn:
             conn.execute("SET default_transaction_read_only = on")

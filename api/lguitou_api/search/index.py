@@ -17,7 +17,12 @@ import psycopg
 
 from lguitou_api.config import REPO_ROOT, database_url, legal_gate
 from lguitou_api.search import settings
-from lguitou_api.search.embed import BATCH_SIZE, Embedder, EmbedderUnavailable, load_clip
+from lguitou_api.search.embed import (
+    BATCH_SIZE,
+    Embedder,
+    EmbedderUnavailable,
+    load_embedder,
+)
 from lguitou_api.search.images import ImageError, load_image, phash_bits
 from lguitou_api.search.vectors import to_pgvector
 from lguitou_api.storage import storage_from_env
@@ -65,7 +70,7 @@ _FAILED = """
 # withdrawn, while it was being computed.
 _STORE = f"""
     UPDATE offer_images i
-    SET phash = %(phash)s::bit(64), clip_emb = %(vector)s::vector
+    SET phash = %(phash)s::bit(64), clip_emb = %(vector)s::halfvec
     FROM raw_posts p, channels c
     WHERE i.id = %(id)s AND i.content_sha256 IS NOT DISTINCT FROM %(sha)s
         AND p.id = i.raw_post_id AND c.id = p.channel_id AND {_ALLOWED}
@@ -134,14 +139,14 @@ def main(argv: list[str] | None = None) -> int:
     try:
         gate = legal_gate()
         storage = storage_from_env(args.images_dir)
-        embedder = load_clip()
+        embedder = load_embedder()
+        with psycopg.connect(database_url(), autocommit=True) as conn:
+            result = index_images(
+                conn, storage.get, embedder, limit=args.limit, gate=gate
+            )
     except (EmbedderUnavailable, ValueError) as error:
         print(f"index: {error}", file=sys.stderr)
         return 1
-    with psycopg.connect(database_url(), autocommit=True) as conn:
-        result = index_images(
-            conn, storage.get, embedder, limit=args.limit, gate=gate
-        )
     print(
         f"index: {result.indexed} photo(s) indexed, {result.failed} failed, "
         f"{result.given_up} given up"

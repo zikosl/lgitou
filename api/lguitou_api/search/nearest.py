@@ -37,13 +37,13 @@ _VISIBLE = """
 
 _COLUMNS = """
     i.id, o.id,
-    1 - (i.clip_emb <=> %(vector)s::vector) AS similarity,
+    1 - (i.clip_emb <=> %(vector)s::halfvec) AS similarity,
     bit_count(i.phash # %(phash)s::bit(64))::int AS distance
 """
 
 _BY_VECTOR = f"""
     SELECT {_COLUMNS} {_VISIBLE}
-    ORDER BY i.clip_emb <=> %(vector)s::vector
+    ORDER BY i.clip_emb <=> %(vector)s::halfvec
     LIMIT %(limit)s
 """
 

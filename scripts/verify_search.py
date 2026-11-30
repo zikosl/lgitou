@@ -1,6 +1,6 @@
 """Start the API on the local database and search it for real.
 
-    py -3.12 -S scripts/venv_run.py scripts.verify_search
+    py -3.12 -S scripts/venv_run.py scripts.verify_search [--embed-process]
 
 By name: words taken from the collected titles. By photo: collected photos made
 to look like a screenshot (cut to 80 percent, shrunk, saved again), which must
@@ -13,6 +13,7 @@ Only counts and times are printed, never contents.
 import io
 import json
 import math
+import os
 import subprocess
 import sys
 import time
@@ -26,6 +27,7 @@ from PIL import Image
 from lguitou_api.config import REPO_ROOT, database_url
 
 PORT = 8765
+EMBED_PORT = 8766
 PHOTOS = 60
 WORDS = 15
 
@@ -127,24 +129,46 @@ def by_photo(conn: psycopg.Connection) -> int:
     return len(rows) - anywhere
 
 
-def main() -> int:
-    server = subprocess.Popen(
-        [
-            sys.executable, "-S", str(REPO_ROOT / "scripts" / "venv_run.py"),
-            "uvicorn", "lguitou_api.main:app", "--host", "127.0.0.1",
-            "--port", str(PORT),
-        ],
-        cwd=REPO_ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+def start(*module: str, env: dict | None = None) -> subprocess.Popen:
+    return subprocess.Popen(
+        [sys.executable, "-S", str(REPO_ROOT / "scripts" / "venv_run.py"), *module],
+        cwd=REPO_ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
-    try:
-        for _ in range(120):
-            try:
-                if call("/health")[0] == 200:
-                    break
-            except OSError:
-                pass
+
+
+def answers(port: int, path: str) -> bool:
+    for _ in range(240):
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=5):
+                return True
+        except OSError:
             time.sleep(0.5)
+    return False
+
+
+def main(argv: list[str] | None = None) -> int:
+    """``--embed-process``: the model in its own process, not inside the API."""
+    argv = sys.argv[1:] if argv is None else argv
+    environment = dict(os.environ)
+    processes = []
+    try:
+        if "--embed-process" in argv:
+            processes.append(
+                start("lguitou_api.search.embed_server", "--port", str(EMBED_PORT))
+            )
+            if not answers(EMBED_PORT, "/info"):
+                raise SystemExit("verify: the embedding process never answered")
+            environment["EMBED_URL"] = f"http://127.0.0.1:{EMBED_PORT}"
+            print("embedding: own process")
         else:
+            environment.pop("EMBED_URL", None)
+        processes.append(
+            start(
+                "uvicorn", "lguitou_api.main:app", "--host", "127.0.0.1",
+                "--port", str(PORT), env=environment,
+            )
+        )
+        if not answers(PORT, "/health"):
             raise SystemExit("verify: the API never answered")
         with psycopg.connect(database_url(), autocommit=True) as conn:
             counts = conn.execute(
@@ -155,8 +179,9 @@ def main() -> int:
             name_misses = by_name(conn)
             photo_misses = by_photo(conn)
     finally:
-        server.terminate()
-        server.wait(timeout=30)
+        for process in reversed(processes):
+            process.terminate()
+            process.wait(timeout=30)
     print(f"verify: name misses {name_misses}, photo misses {photo_misses}")
     return 1 if name_misses or photo_misses else 0
 

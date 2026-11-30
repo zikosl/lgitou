@@ -23,7 +23,7 @@ from starlette.concurrency import run_in_threadpool
 from lguitou_api.config import REPO_ROOT, database_url
 from lguitou_api.search import images, results, settings, text
 from lguitou_api.search.category import CategoryGuesser
-from lguitou_api.search.embed import Embedder, EmbedderUnavailable, load_clip
+from lguitou_api.search.embed import Embedder, EmbedderUnavailable, load_embedder
 from lguitou_api.search.nearest import nearest_images
 from lguitou_api.storage import KEY, MEDIA_TYPES, Storage, storage_from_env
 
@@ -151,10 +151,12 @@ def photo_engine() -> PhotoEngine:
     with _engine_lock:
         if _engine is None:
             try:
-                embedder = load_clip()
+                embedder = load_embedder()
+                guesser = CategoryGuesser.from_embedder(embedder)
             except (EmbedderUnavailable, ImportError):
+                # Nothing is kept: the next search tries again.
                 raise _error(503, "photo_search_unavailable") from None
-            _engine = PhotoEngine(embedder, CategoryGuesser.from_embedder(embedder))
+            _engine = PhotoEngine(embedder, guesser)
         return _engine
 
 
@@ -220,7 +222,10 @@ def _search_photo(
         raise _error(400, "bad_crop") from None
     except images.ImageError:
         raise _error(400, "bad_image") from None
-    vector = engine.embedder.embed([image])[0]
+    try:
+        vector = engine.embedder.embed([image])[0]
+    except EmbedderUnavailable:
+        raise _error(503, "photo_search_unavailable") from None
     hits = nearest_images(conn, vector, images.phash_bits(image))
     category = engine.guesser.guess(vector) if engine.guesser else None
     found = search_out(results.photo_results(conn, hits, category))

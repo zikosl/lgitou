@@ -157,6 +157,14 @@ py -3.12 --version
 
 Taswira li yeb3atha l client bach ya9leb ma tetkhzench.
 
+Model wa7ed l kol (API b bzaf workers, index, eval): lanci process wa7ed w 7ott `EMBED_URL=http://127.0.0.1:8001` f `.env`. Ghir 3la 127.0.0.1, bla authentification.
+
+```powershell
+.venv\Scripts\python.exe -m lguitou_api.search.embed_server
+```
+
+Verification 3la data locale (API tetlanca wa7dha, ghir a3dad w wa9t): `py -3.12 -S scripts/venv_run.py scripts.verify_search`.
+
 API (ghir f l machine, ma zal ma kach compte wla quota: ma tetnecherch):
 
 - `POST /search/photo?left=&top=&width=&height=`: body = fichier taswira nichan (machi multipart). Crop b fractions (0..1).
