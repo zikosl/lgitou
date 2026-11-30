@@ -6,9 +6,9 @@ The queue is raw_posts.status = 'pending', read by one worker.
 
 * Photos without text: one offer with empty fields, without any model.
 * Neither text nor photo: skipped.
-* Text: read by a model, only when the channel owner agreed in writing
-  (docs/decisions/0005) and only for posts published after that agreement.
-  Otherwise the post waits. Only the masked text is sent: contacts are read here.
+* Text: read by a model. Only the masked text is sent: contacts are read here.
+  With LEGAL_GATE=on (docs/decisions/0005; off by default, 0007), only posts
+  published after the channel owner's written agreement are read, others wait.
 
 Spending stops before LLM_BUDGET_USD is passed. Only counts are printed.
 """
@@ -44,7 +44,7 @@ class Report:
     photo_only: int = 0
     skipped: int = 0
     failed: int = 0
-    # Text posts left pending: no agreement, no key, or published before it.
+    # Text posts left pending: no key, or not covered while the gate is on.
     waiting: int = 0
     # Changed while being read: picked up again by the next run.
     changed: int = 0
@@ -77,14 +77,14 @@ class Post:
     body: str
     content_hash: str
     has_photos: bool
-    # The agreement covers this post.
+    # May be read: covered by an agreement, or the gate is off.
     agreed: bool
 
 
 _NEXT = """
     SELECT p.id, coalesce(p.body, ''), p.content_hash,
         EXISTS (SELECT 1 FROM offer_images i WHERE i.raw_post_id = p.id),
-        coalesce(p.posted_at >= c.ai_consent_at, false)
+        NOT %(gate)s::boolean OR coalesce(p.posted_at >= c.ai_consent_at, false)
     FROM raw_posts p JOIN channels c ON c.id = p.channel_id
     WHERE p.status = 'pending' AND p.id > %(after)s
         AND c.status IN ('active', 'paused')
@@ -95,9 +95,9 @@ _NEXT = """
 
 # Locks the post and its channel, and tells whether what was read is still true.
 _STILL = """
-    SELECT coalesce(p.posted_at >= c.ai_consent_at, false)
+    SELECT NOT %(gate)s::boolean OR coalesce(p.posted_at >= c.ai_consent_at, false)
     FROM raw_posts p JOIN channels c ON c.id = p.channel_id
-    WHERE p.id = %s AND p.content_hash = %s AND p.status = 'pending'
+    WHERE p.id = %(post)s AND p.content_hash = %(hash)s AND p.status = 'pending'
         AND c.status IN ('active', 'paused')
     FOR UPDATE OF p FOR SHARE OF c
 """
@@ -147,6 +147,12 @@ def _mark(conn: psycopg.Connection, post: int, status: str, error: str | None = 
         "WHERE id = %s",
         (status, error, post),
     )
+
+
+def _still(conn: psycopg.Connection, post: Post, gate: bool = False) -> tuple | None:
+    """Lock a post that is still as it was read. ``row[0]``: it may be read."""
+    values = {"post": post.id, "hash": post.content_hash, "gate": gate}
+    return conn.execute(_STILL, values).fetchone()
 
 
 def _write(
@@ -199,7 +205,7 @@ def _write(
 def _without_text(conn: psycopg.Connection, post: Post, report: Report) -> None:
     items = (answers.Item(),) if post.has_photos else ()
     with conn.transaction():
-        if conn.execute(_STILL, (post.id, post.content_hash)).fetchone() is None:
+        if _still(conn, post) is None:
             report.changed += 1
             return
         _write(conn, post, items, Contacts(), None)
@@ -264,7 +270,7 @@ def _call(
 
 def _fail(conn: psycopg.Connection, post: Post, reason: str, report: Report) -> None:
     with conn.transaction():
-        if conn.execute(_STILL, (post.id, post.content_hash)).fetchone() is None:
+        if _still(conn, post) is None:
             report.changed += 1
             return
         _mark(conn, post.id, "failed", reason)
@@ -278,6 +284,7 @@ def _with_text(
     categories: list[str],
     budget: Decimal,
     report: Report,
+    gate: bool,
 ) -> None:
     masked = mask_for_llm(post.body[:MAX_INPUT_CHARS])
     if has_readable_mobile(masked.text):
@@ -302,7 +309,7 @@ def _with_text(
         return
 
     with conn.transaction():
-        row = conn.execute(_STILL, (post.id, post.content_hash)).fetchone()
+        row = _still(conn, post, gate)
         # The post changed, or the agreement was withdrawn: nothing is kept.
         if row is None or not row[0]:
             report.changed += 1
@@ -324,8 +331,12 @@ def process_pending(
     *,
     budget_usd: Decimal = Decimal(0),
     limit: int | None = None,
+    gate: bool = False,
 ) -> Report:
-    """Treat pending posts. ``conn`` autocommits. ``limit`` caps model calls."""
+    """Treat pending posts. ``conn`` autocommits. ``limit`` caps model calls.
+
+    ``gate``: send only what a written agreement covers (LEGAL_GATE).
+    """
     report = Report()
     categories = [
         row[0] for row in conn.execute("SELECT slug FROM categories ORDER BY slug")
@@ -333,7 +344,7 @@ def process_pending(
     after = 0
     while True:
         rows = conn.execute(
-            _NEXT, {"after": after, "lifetime": OFFER_LIFETIME}
+            _NEXT, {"after": after, "lifetime": OFFER_LIFETIME, "gate": gate}
         ).fetchall()
         if not rows:
             return report
@@ -349,7 +360,7 @@ def process_pending(
             ):
                 report.waiting += 1
             else:
-                _with_text(conn, client, post, categories, budget_usd, report)
+                _with_text(conn, client, post, categories, budget_usd, report, gate)
 
 
 def _budget(environ) -> Decimal:
@@ -371,6 +382,7 @@ def main(argv: list[str] | None = None) -> int:
         from lguitou_api import config
 
         url = config.database_url()
+        gate = config.legal_gate()
         key = os.environ.get(KEY_VARIABLE, "").strip()
         client, budget = None, Decimal(0)
         if key:
@@ -382,7 +394,9 @@ def main(argv: list[str] | None = None) -> int:
             ).fetchone()[0]:
                 print("extract: another run is in progress", file=sys.stderr)
                 return 1
-            report = process_pending(conn, client, budget_usd=budget, limit=args.limit)
+            report = process_pending(
+                conn, client, budget_usd=budget, limit=args.limit, gate=gate
+            )
     except (ImportError, psycopg.Error, OSError, RuntimeError, ValueError) as error:
         print(f"extract: {type(error).__name__}: {error}", file=sys.stderr)
         return 1

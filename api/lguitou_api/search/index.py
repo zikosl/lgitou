@@ -2,8 +2,9 @@
 
     python -m lguitou_api.search.index
 
-Only photos of channels whose owner agreed in writing are read
-(docs/decisions/0005). Counts are printed, never contents.
+With LEGAL_GATE=on, only photos posted after the channel owner agreed in writing
+are read (docs/decisions/0005). Off by default (0007). Counts are printed, never
+contents.
 """
 
 import argparse
@@ -15,7 +16,7 @@ from pathlib import Path
 
 import psycopg
 
-from lguitou_api.config import REPO_ROOT, database_url
+from lguitou_api.config import REPO_ROOT, database_url, legal_gate
 from lguitou_api.search import settings
 from lguitou_api.search.embed import BATCH_SIZE, Embedder, EmbedderUnavailable, load_clip
 from lguitou_api.search.images import ImageError, load_image, phash_bits
@@ -42,7 +43,7 @@ def local_reader(root: Path) -> Callable[[str], bytes]:
 
 
 _ALLOWED = """
-    c.ai_consent_at IS NOT NULL
+    (NOT %(gate)s::boolean OR coalesce(p.posted_at >= c.ai_consent_at, false))
     AND c.status = ANY (%(statuses)s)
     AND p.posted_at > now() - make_interval(days => %(max_age)s)
 """
@@ -75,9 +76,14 @@ def index_images(
     embedder: Embedder,
     *,
     limit: int | None = None,
+    gate: bool = False,
 ) -> IndexResult:
-    """Fill ``phash`` and ``clip_emb`` where they are empty. ``conn`` autocommits."""
+    """Fill ``phash`` and ``clip_emb`` where they are empty. ``conn`` autocommits.
+
+    ``gate``: read only what a written agreement covers (LEGAL_GATE).
+    """
     allowed = {
+        "gate": gate,
         "statuses": list(settings.VISIBLE_CHANNEL_STATUSES),
         "max_age": settings.MAX_AGE_DAYS,
     }
@@ -119,13 +125,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
+        gate = legal_gate()
         embedder = load_clip()
-    except EmbedderUnavailable as error:
+    except (EmbedderUnavailable, ValueError) as error:
         print(f"index: {error}", file=sys.stderr)
         return 1
     with psycopg.connect(database_url(), autocommit=True) as conn:
         result = index_images(
-            conn, local_reader(args.images_dir), embedder, limit=args.limit
+            conn, local_reader(args.images_dir), embedder, limit=args.limit, gate=gate
         )
     print(f"index: {result.indexed} photo(s) indexed, {result.failed} failed")
     return 1 if result.failed else 0

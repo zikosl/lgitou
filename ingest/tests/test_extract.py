@@ -124,6 +124,8 @@ def rows(db_conn):
 
 def run(rows, model=None, **options):
     options.setdefault("budget_usd", BUDGET)
+    # The agreement rules are tested with the gate on; the default is off.
+    options.setdefault("gate", True)
     return process_pending(rows.conn, model, **options)
 
 
@@ -219,6 +221,58 @@ def test_without_agreement_a_text_post_waits(rows, setup):
 
     assert model.sent == [] and report.waiting == 1
     assert rows.status(post) == "pending" and rows.offers(post) == []
+
+
+@pytest.mark.parametrize(
+    "setup",
+    [{"consent_days_ago": None}, {"consent_days_ago": 0.5}],
+    ids=["no agreement", "published before the agreement"],
+)
+def test_without_the_gate_no_agreement_is_needed(rows, setup):
+    post = rows.post(channel=rows.channel(**setup), photos=1)
+    model = FakeModel([SHOE])
+
+    report = process_pending(rows.conn, model, budget_usd=BUDGET)
+
+    assert (report.extracted, report.waiting) == (1, 0)
+    assert rows.status(post) == "processed" and len(rows.offers(post)) == 1
+    # Contacts are still hidden from the model.
+    assert "[PHONE]" in model.sent[0]
+
+
+def test_without_the_gate_a_removal_during_the_call_stores_nothing(rows, connect_again):
+    post = rows.post(channel=rows.channel(consent_days_ago=None))
+    model = FakeModel([SHOE])
+    model.during = lambda: connect_again.execute(
+        "UPDATE channels SET status = 'removed'"
+    )
+
+    report = process_pending(rows.conn, model, budget_usd=BUDGET)
+
+    assert report.changed == 1 and rows.offers(post) == []
+
+
+@pytest.mark.parametrize(("value", "calls"), [(None, 1), ("off", 1), ("on", 0)])
+def test_the_command_follows_the_gate(command, monkeypatch, value, calls):
+    if value is None:
+        monkeypatch.delenv("LEGAL_GATE", raising=False)
+    else:
+        monkeypatch.setenv("LEGAL_GATE", value)
+    monkeypatch.setenv(extract.KEY_VARIABLE, "synthetic-key")
+    monkeypatch.setenv(extract.BUDGET_VARIABLE, "1")
+    model = FakeModel([SHOE])
+    monkeypatch.setattr(llm, "AnthropicClient", lambda key: model)
+    command.post(channel=command.channel(consent_days_ago=None))
+
+    assert extract.main([]) == 0
+    assert len(model.sent) == calls
+
+
+def test_the_command_refuses_an_unknown_gate_value(command, monkeypatch, capsys):
+    monkeypatch.setenv("LEGAL_GATE", "maybe")
+
+    assert extract.main([]) == 1
+    assert "LEGAL_GATE" in capsys.readouterr().err
 
 
 def test_without_a_model_a_text_post_waits(rows):

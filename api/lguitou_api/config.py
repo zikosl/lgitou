@@ -13,6 +13,21 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(REPO_ROOT / ".env")
 
 
+def legal_gate() -> bool:
+    """Whether AI steps need the channel owner's written agreement.
+
+    LEGAL_GATE is off by default (docs/decisions/0007): every collected post of a
+    shown channel is read and searchable. "on" restores the rule of decision
+    0005. Any other word is refused rather than guessed.
+    """
+    value = os.environ.get("LEGAL_GATE", "").strip().lower()
+    if value in ("", "off"):
+        return False
+    if value == "on":
+        return True
+    raise ValueError(f"LEGAL_GATE must be on or off, not {value!r}")
+
+
 def database_url() -> str:
     """Return the PostgreSQL connection URL.
 

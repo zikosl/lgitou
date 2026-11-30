@@ -69,7 +69,8 @@ class Catalog:
         self._channels += 1
         return self.conn.execute(
             "INSERT INTO channels (username, status, ai_consent_at, ai_consent_ref) "
-            "VALUES (%s, %s, CASE WHEN %s THEN now() END, "
+            # Agreed long ago: the posts of the tests are published after it.
+            "VALUES (%s, %s, CASE WHEN %s THEN now() - interval '90 days' END, "
             "CASE WHEN %s THEN 'synthetic' END) RETURNING id",
             (f"canal_test_{self._channels}", status, consent, consent),
         ).fetchone()[0]

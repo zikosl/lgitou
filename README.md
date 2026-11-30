@@ -134,15 +134,16 @@ py -3.12 --version
 - Post b texte: yro7 l model (Claude Haiku 5.5) ghir ila mol l qanat 3ta accord ktabi (`ai_consent_at`, chouf lta7t) w l post tnchar mba3d l'accord. Sinon yeb9a `pending`.
 - L model ychouf ghir l texte l mghetti (bla tel, bla liens, bla @). L contact yetqra 3andna.
 - Prix wela quantité li ma rahomch mktoubin f l post yewliw ferghin.
-- Key: `LGUITOU_ANTHROPIC_API_KEY` f `.env`, m3a `LLM_BUDGET_USD` (obligatoire). **Ma techri key qbel ma lawyer yjaweb 3la l'envoi barra l bled (docs/decisions/0005).**
+- Key: `LGUITOU_ANTHROPIC_API_KEY` f `.env`, m3a `LLM_BUDGET_USD` (obligatoire).
+- `LEGAL_GATE=off` (défaut, décision 0007): kol post yetqra w yetchaf. Chart ta3 l'accord f fouq ytebbaq ghir b `LEGAL_GATE=on`.
 - Prompt, tel wela texte ma yettab3ouch: ghir a3dad (posts, tokens, USD).
 
 ### Recherche taswira (pHash + CLIP)
 
-Qa3ida (docs/decisions/0005): ta post wela taswira 7a9i9iya ma tro7 l model (7atta local) bla accord ktabi ta3 mol l qanat.
+`LEGAL_GATE=off` (défaut, décision 0007): tsawer ta3 kol qanat `active`/`paused` yet7sbou. B `LEGAL_GATE=on` (0005): ghir li 3andhom accord ktabi, w ghir posts mba3d l'accord (khtwa 2).
 
 1. Poids CLIP: download b yed (Mounir yqarrar). Ma kach download automatique. Fi `.env`: `CLIP_WEIGHTS` (chemin ta3 l fichier) w `CLIP_WEIGHTS_SHA256`. SHA-256 b PowerShell: `Get-FileHash -Algorithm SHA256 CHEMIN`. Sajjel zada source w revision.
-2. Ba3d l'accord ktabi bark, sajlou f DB (ref = win rah l papier, bla smiya wla numéro):
+2. Ghir ila `LEGAL_GATE=on`: ba3d l'accord ktabi, sajlou f DB (ref = win rah l papier, bla smiya wla numéro):
    ```sql
    UPDATE channels SET ai_consent_at = now(), ai_consent_ref = 'dossier-001' WHERE username = 'USERNAME';
    ```

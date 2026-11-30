@@ -1,7 +1,7 @@
 """Indexing and nearest photos, on the test database with a fake embedder.
 
-The consent rules come from docs/decisions/0005: nothing is computed from a
-channel without a written agreement, and withdrawing it erases what was computed.
+The consent rules come from docs/decisions/0005 and apply with LEGAL_GATE=on
+(off by default, 0007). Withdrawing an agreement erases what was computed.
 """
 
 import psycopg
@@ -12,6 +12,7 @@ pytest.importorskip("imagehash")
 
 from search_helpers import Catalog, FakeEmbedder, encoded, picture  # noqa: E402
 
+from lguitou_api.config import legal_gate  # noqa: E402
 from lguitou_api.search import index  # noqa: E402
 from lguitou_api.search.images import phash_bits  # noqa: E402
 from lguitou_api.search.index import index_images, local_reader  # noqa: E402
@@ -59,7 +60,7 @@ def test_only_agreed_visible_and_recent_photos_are_read(db, catalog):
     db.execute("UPDATE channels SET status = 'removed' WHERE id = %s", (removed,))
     read, keys = _recording(catalog)
 
-    result = index_images(db, read, FakeEmbedder())
+    result = index_images(db, read, FakeEmbedder(), gate=True)
 
     assert (result.indexed, result.failed) == (2, 0)
     assert _indexed(db) == {allowed, paused}
@@ -71,8 +72,65 @@ def test_without_any_agreement_the_model_is_never_called(db, catalog):
     _photo(catalog, 1, channel=catalog.channel(consent=False))
     embedder = FakeEmbedder()
 
-    assert index_images(db, catalog.read, embedder) == index.IndexResult(0, 0)
+    result = index_images(db, catalog.read, embedder, gate=True)
+
+    assert result == index.IndexResult(0, 0)
     assert embedder.batches == []
+
+
+def test_with_the_gate_a_photo_older_than_the_agreement_waits(db, catalog):
+    channel = catalog.channel()
+    after, _ = _photo(catalog, 1, channel=channel, days_old=1)
+    _photo(catalog, 2, channel=channel, days_old=3)
+    db.execute("UPDATE channels SET ai_consent_at = now() - interval '2 days'")
+
+    index_images(db, catalog.read, FakeEmbedder(), gate=True)
+
+    assert _indexed(db) == {after}
+
+
+def test_without_the_gate_no_agreement_is_needed(db, catalog):
+    silent, _ = _photo(catalog, 1, channel=catalog.channel(consent=False))
+    _photo(catalog, 2, channel=catalog.channel(status="pending", consent=False))
+    _photo(catalog, 3, channel=catalog.channel(consent=False), days_old=61)
+
+    result = index_images(db, catalog.read, FakeEmbedder())
+
+    # Status and age still apply.
+    assert (result.indexed, result.failed) == (1, 0)
+    assert _indexed(db) == {silent}
+
+
+def test_without_the_gate_a_removed_channel_stores_nothing(db, connect, catalog):
+    _photo(catalog, 1, channel=catalog.channel(consent=False))
+    other = connect()
+    embedder = FakeEmbedder()
+    embedder.on_embed = lambda: other.execute("UPDATE channels SET status = 'removed'")
+
+    assert index_images(db, catalog.read, embedder).indexed == 0
+    assert _indexed(db) == set()
+
+
+@pytest.mark.parametrize(
+    ("value", "gate"), [(None, False), ("", False), ("off", False), (" ON ", True)]
+)
+def test_the_gate_is_off_unless_switched_on(monkeypatch, value, gate):
+    if value is None:
+        monkeypatch.delenv("LEGAL_GATE", raising=False)
+    else:
+        monkeypatch.setenv("LEGAL_GATE", value)
+
+    assert legal_gate() is gate
+
+
+@pytest.mark.parametrize("value", ["oui", "1", "of"])
+def test_an_unknown_gate_value_is_refused(monkeypatch, capsys, value):
+    monkeypatch.setenv("LEGAL_GATE", value)
+
+    with pytest.raises(ValueError):
+        legal_gate()
+    assert index.main([]) == 1
+    assert "LEGAL_GATE" in capsys.readouterr().err
 
 
 def test_hash_and_vector_are_stored(db, catalog):
@@ -131,7 +189,7 @@ def test_a_change_during_the_computation_stores_nothing(db, connect, catalog, ch
     embedder = FakeEmbedder()
     embedder.on_embed = lambda: other.execute(change)
 
-    result = index_images(db, catalog.read, embedder)
+    result = index_images(db, catalog.read, embedder, gate=True)
 
     assert result.indexed == 0 and _indexed(db) == set()
 
