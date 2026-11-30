@@ -81,6 +81,11 @@ class Group:
     similarity: float | None
     # Cheapest first.
     offers: tuple[Offer, ...]
+    # Order inside a tier, higher first: similarity or fused text score.
+    score: float = 0.0
+
+    def with_offers(self, offers: tuple[Offer, ...]) -> "Group":
+        return replace(self, offers=offers)
 
     @property
     def sellers(self) -> int:
@@ -213,12 +218,13 @@ def _fresh_or_flagged(groups: list[Group]) -> tuple[list[Group], bool]:
     return kept, False
 
 
-def _page(groups: list[Group], category: str | None = None) -> Results:
+def page(groups: list[Group], category: str | None = None) -> Results:
+    """Sorted by tier, old offers handled, bounded."""
     groups, only_old = _fresh_or_flagged(groups)
     groups.sort(
         key=lambda g: (
             g.tier,
-            -(g.similarity or 0.0),
+            -g.score,
             -max(o.posted_at.timestamp() for o in g.offers),
         )
     )
@@ -228,7 +234,7 @@ def _page(groups: list[Group], category: str | None = None) -> Results:
     return Results(groups[0].tier, tuple(groups), only_old, category)
 
 
-def _grouped(offers: Sequence[Offer]) -> dict[tuple, list[Offer]]:
+def grouped(offers: Sequence[Offer]) -> dict[tuple, list[Offer]]:
     groups: dict[tuple, list[Offer]] = {}
     for offer in offers:
         key = (
@@ -250,7 +256,7 @@ def offer_page(
     offer = found[0]
     if offer.product_id is None:
         return offer, ()
-    members = _listed("product", fetch_offers(conn, products=[offer.product_id]))
+    members = listed("product", fetch_offers(conn, products=[offer.product_id]))
     others = [other for other in members if other.id != offer.id]
     # Same rule as a search: old offers only when there is nothing newer.
     if any(not other.old for other in others):
@@ -273,7 +279,7 @@ def image_is_visible(conn: psycopg.Connection, storage_key: str) -> bool:
     ).fetchone()[0]
 
 
-def _listed(kind: str, offers: Sequence[Offer]) -> tuple[Offer, ...]:
+def listed(kind: str, offers: Sequence[Offer]) -> tuple[Offer, ...]:
     if kind == "product" and settings.LATEST_PUBLICATION_PER_CHANNEL:
         offers = latest_per_channel(offers)
     return cheapest_first(offers)
@@ -306,7 +312,7 @@ def photo_results(
         matched = fetch_offers(conn, offers=list(best), as_of=as_of)
         products = sorted({o.product_id for o in matched if o.product_id is not None})
         groups = []
-        for (kind, number), offers in _grouped(
+        for (kind, number), offers in grouped(
             fetch_offers(conn, products, list(best), as_of)
         ).items():
             scores = [best[o.id] for o in offers if o.id in best]
@@ -317,12 +323,13 @@ def photo_results(
                     tier,
                     number if kind == "product" else None,
                     similarity,
-                    _listed(kind, offers),
+                    listed(kind, offers),
+                    similarity,
                 )
             )
-        results = _page(groups)
-        if results.groups:
-            return results
+        found = page(groups)
+        if found.groups:
+            return found
 
     return category_results(conn, category, as_of)
 
@@ -344,8 +351,8 @@ def category_results(
             Tier.SAME_CATEGORY,
             number if kind == "product" else None,
             None,
-            _listed(kind, members),
+            listed(kind, members),
         )
-        for (kind, number), members in _grouped(offers).items()
+        for (kind, number), members in grouped(offers).items()
     ]
-    return _page(groups, category)
+    return page(groups, category)

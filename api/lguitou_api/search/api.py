@@ -10,17 +10,18 @@ import os
 import threading
 from collections.abc import Iterator
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Annotated
 
 import psycopg
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from lguitou_api.config import REPO_ROOT, database_url
-from lguitou_api.search import images, results
+from lguitou_api.search import images, results, settings, text
 from lguitou_api.search.category import CategoryGuesser
 from lguitou_api.search.embed import Embedder, EmbedderUnavailable, load_clip
 from lguitou_api.search.index import STORAGE_KEY
@@ -31,6 +32,7 @@ router = APIRouter()
 MEDIA_TYPES = {".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
 # Short: a removed photo must disappear quickly.
 IMAGE_CACHE = "public, max-age=3600"
+MAX_PRICE_FILTER = 100_000_000
 
 
 class OfferOut(BaseModel):
@@ -252,6 +254,39 @@ async def search_photo(
     return await run_in_threadpool(
         _search_photo, conn, engine, data, (left, top, width, height)
     )
+
+
+@router.get("/search/text")
+def search_text(
+    conn: Database,
+    q: str = "",
+    wilaya: Annotated[int | None, Query(ge=1, le=99)] = None,
+    category: str | None = None,
+    min_price: Annotated[Decimal | None, Query(ge=0, le=MAX_PRICE_FILTER)] = None,
+    max_price: Annotated[Decimal | None, Query(ge=0, le=MAX_PRICE_FILTER)] = None,
+    # Posted in the last N days.
+    days: int | None = None,
+) -> SearchOut:
+    """Search by name, in Arabic, French or Latin Darija."""
+    query = " ".join(q.replace("\x00", " ").split())
+    if not query or len(query) > settings.MAX_QUERY_LENGTH:
+        raise _error(400, "bad_query")
+    if days is not None and days not in settings.AGE_FILTERS:
+        raise _error(400, "bad_filter")
+    if category is not None and category not in settings.CATEGORY_PROMPTS:
+        raise _error(400, "bad_filter")
+    filters = text.Filters(wilaya, category, min_price, max_price, days)
+    try:
+        found = search_out(text.text_results(conn, query, filters))
+    except text.EmptyQuery:
+        raise _error(400, "bad_query") from None
+    conn.execute(
+        "INSERT INTO searches (kind, query_text, category_id, best_tier, "
+        "results_count) VALUES ('name', %s, "
+        "(SELECT id FROM categories WHERE slug = %s), %s, %s)",
+        (query, category or found.category, found.best_tier, found.offers_count),
+    )
+    return found
 
 
 @router.get("/offers/{offer_id}")

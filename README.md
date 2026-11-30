@@ -159,4 +159,7 @@ Taswira li yeb3atha l client bach ya9leb ma tetkhzench.
 API (ghir f l machine, ma zal ma kach compte wla quota: ma tetnecherch):
 
 - `POST /search/photo?left=&top=&width=&height=`: body = fichier taswira nichan (machi multipart). Crop b fractions (0..1).
+- `GET /search/text?q=&wilaya=&category=&min_price=&max_price=&days=7|30`: recherche b smiya (3arbi, français, darija latinie).
 - `GET /offers/{id}` · `GET /images/{key}` · docs: http://127.0.0.1:8000/docs
+
+Recherche b smiya: mba3d `db.seed` (synonymes) w extraction, 3ammer les formes ta3 titres: `.venv\Scripts\python.exe -m lguitou_api.search.textindex`. Liste ta3 synonymes f `search/synonyms.py` bidaya bark (~50 groupe), lazem tetraja3 b yed.

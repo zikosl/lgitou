@@ -102,4 +102,5 @@ def test_seed_contains_reference_data_only():
         "plan_entitlements",
         "plan_prices",
         "burst_limits",
+        "synonyms",
     ]

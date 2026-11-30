@@ -1,4 +1,5 @@
-"""Initial reference data: categories, plans, limits, prices, burst thresholds.
+"""Initial reference data: categories, plans, limits, prices, burst thresholds,
+search synonyms.
 
 Run ``python -m lguitou_api.db.seed`` after the migrations.
 
@@ -21,6 +22,7 @@ import psycopg
 from psycopg import sql
 
 from lguitou_api import config
+from lguitou_api.search import synonyms
 
 # Date of the decisions, midnight in Algiers (UTC+1, no daylight saving).
 FIRST_VERSION_FROM = datetime(2026, 11, 29, tzinfo=timezone(timedelta(hours=1)))
@@ -123,6 +125,7 @@ SEED = (
     ("plan_entitlements", ("plan_code", "version"), ENTITLEMENTS),
     ("plan_prices", ("plan_code", "duration_days", "version"), PRICES),
     ("burst_limits", ("subject", "kind", "window_seconds"), BURST_LIMITS),
+    ("synonyms", ("group_no", "term_norm"), synonyms.ROWS),
 )
 
 
