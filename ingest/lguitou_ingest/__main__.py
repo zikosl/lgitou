@@ -25,6 +25,7 @@ from lguitou_ingest.net import (
 )
 from lguitou_ingest.parser import Page, ParseError, parse_page
 from lguitou_ingest.purge import purge_saved_pages
+from lguitou_ingest.retention import purge_old_posts
 from lguitou_ingest.sample import SAMPLE_NAME, purge_sample
 from lguitou_ingest.storage import LocalStorage
 
@@ -227,6 +228,11 @@ def _collect(args, fetcher: Fetcher) -> int:
             if not db.try_run_lock(conn):
                 print("ingest: another collector run is in progress", file=sys.stderr)
                 return EXIT_FAILED
+            storage = LocalStorage(args.data_dir / "images")
+            # Before anything else: even a run with no channel deletes old posts.
+            old = purge_old_posts(conn, storage)
+            if old.posts or old.failures:
+                print(f"ingest: older than 60 days, deleted {old.summary()}")
             if args.add:
                 for username in args.channel:
                     status = db.register_channel(conn, username)
@@ -245,7 +251,7 @@ def _collect(args, fetcher: Fetcher) -> int:
             ok = collector.run(
                 conn,
                 fetcher,
-                LocalStorage(args.data_dir / "images"),
+                storage,
                 channels,
                 max_pages=args.max_pages,
                 backfill_pages=args.backfill_pages,
@@ -254,7 +260,7 @@ def _collect(args, fetcher: Fetcher) -> int:
     except (ImportError, psycopg.Error, OSError, RuntimeError, ValueError) as error:
         print(f"ingest: {type(error).__name__}: {error}", file=sys.stderr)
         return EXIT_FAILED
-    return EXIT_OK if ok and not missing else EXIT_FAILED
+    return EXIT_OK if ok and not missing and not old.failures else EXIT_FAILED
 
 
 def _purge_pages(data_dir: Path) -> None:

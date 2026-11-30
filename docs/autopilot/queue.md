@@ -22,8 +22,10 @@ STOP = وقّف واستنى Mounir (دراهم، شراء، حساب، نشر،
 - [x] W1-5. ingestion-engineer: تغطية التليفون والأسماء قبل الإرسال للـ LLM + test، وHTML يتمسح في 7 أيام.
 
 ## الأسابيع 2-4 · المحرك
+Tertib (0005): 08, P60, 07, 10, 11 photo, 13, 09, 11 texte, 12.
+- [x] P60. backend-dev: purge 60 j f DB (raw_posts, offers, tsawer, embeddings) + test + dry-run.
 - [ ] 07. ingestion-engineer: extraction بـ LLM صغير → JSON (اسم، سعر، وحدة، كمية دنيا، ولاية، تواصل) + tests على 30 بوست حقيقي. الـ API key من .env برك.
-- [ ] 08. search-ml-engineer: pHash + OpenCLIP ViT-B/32 CPU، embeddings في pgvector HNSW.
+- [~] 08. search-ml-engineer: pHash + OpenCLIP ViT-B/32 CPU، embeddings في pgvector HNSW.
 - [ ] 09. search-ml-engineer: normalisation عربي/فرنسي/دارجة لاتينية + synonyms + bge-m3 + RRF (docs/search.md).
 - [ ] 10. search-ml-engineer: clustering نفس المنتج + 5 مستويات المشابهة.
 - [ ] 11. backend-dev: FastAPI endpoints: /search/photo (مع crop)، /search/text، /offers/{id}، /today.

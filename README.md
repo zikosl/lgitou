@@ -113,6 +113,10 @@ py -3.12 --version
   .venv\Scripts\python.exe -m lguitou_ingest.sample --count 30
   ```
 - ما يجمعش البوستات اللي فاتو 60 يوم (التطبيق ما يوريش عروض أقدم من هكا).
+- Post li fat 60 j yetmsse7 mel DB m3a offres, tsawer (fichiers) w embeddings. L collector yedirha qbel kol qraya. Bach tchouf a3dad bla ma tmsse7:
+  ```powershell
+  .venv\Scripts\python.exe -m lguitou_ingest.retention --dry-run
+  ```
 - أول قراية لقناة تغطي 60 يوم كاملين (حتى 100 صفحة، تتبدل بـ `--backfill-pages`). إذا حبست في الوسط يطلع `backfill=pending`، وعاود شغّل نفس الأمر باش يكمل.
 - تصويرة تفشل 5 مرات: يخليها ويكمل (`given_up=` في الملخص).
 - النتيجة (exit code): `0` مليح، `1` كاين مشكل (اقرا الرسائل)، `2` الأمر غالط، `3` Telegram طلب منا نستناو.
