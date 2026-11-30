@@ -36,6 +36,8 @@ OFFER_LIFETIME = timedelta(days=60)
 # Telegram messages hold 4096 characters at most.
 MAX_INPUT_CHARS = 6000
 MAX_PHONES = 3
+# Server or network failures a post may meet before it is marked failed: one retry.
+MAX_ATTEMPTS = 2
 KEY_VARIABLE = "LGUITOU_ANTHROPIC_API_KEY"
 BUDGET_VARIABLE = "LLM_BUDGET_USD"
 
@@ -260,8 +262,11 @@ def _call(
     schema: dict,
     budget: Decimal,
     report: Report,
-) -> llm.Answer | None:
-    """One model call, counted before it is made. None: stop calling."""
+) -> llm.Answer | llm.LLMUnavailable | None:
+    """One model call, counted before it is made.
+
+    None: over budget. LLMUnavailable: no answer. Both stop the calls of this run.
+    """
     system = answers.SYSTEM_PROMPT
     worst = _worst_cost(client.model, system, text, json.dumps(schema))
     if spent_usd(conn) + worst > budget:
@@ -278,7 +283,7 @@ def _call(
         if not error.may_be_billed:
             conn.execute("DELETE FROM llm_usage WHERE id = %s", (usage,))
         report.stopped = str(error)
-        return None
+        return error
     cost = llm.cost_usd(client.model, reply.input_tokens, reply.output_tokens)
     conn.execute(
         "UPDATE llm_usage SET input_tokens = %s, output_tokens = %s, cost_usd = %s, "
@@ -299,6 +304,24 @@ def _fail(conn: psycopg.Connection, post: Post, reason: str, report: Report) -> 
             return
         _mark(conn, post.id, "failed", reason)
     report.failed += 1
+
+
+def _unavailable(
+    conn: psycopg.Connection, post: Post, error: llm.LLMUnavailable, report: Report
+) -> None:
+    """Leave the post for another run, or give it up after its retry failed."""
+    if error.transient:
+        row = conn.execute(
+            "UPDATE raw_posts SET extract_attempts = extract_attempts + 1 "
+            "WHERE id = %s AND content_hash = %s AND status = 'pending' "
+            "RETURNING extract_attempts",
+            (post.id, post.content_hash),
+        ).fetchone()
+        if row is not None and row[0] >= MAX_ATTEMPTS:
+            reason = f"no answer after {row[0]} attempts: {error}"
+            _fail(conn, post, reason, report)
+            return
+    report.waiting += 1
 
 
 def _with_text(
@@ -322,6 +345,9 @@ def _with_text(
     )
     if reply is None:
         report.waiting += 1
+        return
+    if isinstance(reply, llm.LLMUnavailable):
+        _unavailable(conn, post, reply, report)
         return
     if reply.text is None:
         _fail(conn, post, f"no complete answer: {reply.stop_reason}", report)

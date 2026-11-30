@@ -494,6 +494,66 @@ def test_an_unavailable_model_stops_the_run(rows, billed):
     assert (extract.spent_usd(rows.conn) > 0) is billed
 
 
+def _server_error():
+    return llm.LLMUnavailable(
+        "InternalServerError (HTTP 500)", may_be_billed=True, transient=True
+    )
+
+
+def _attempts(rows, post):
+    return rows.conn.execute(
+        "SELECT extract_attempts FROM raw_posts WHERE id = %s", (post,)
+    ).fetchone()[0]
+
+
+def test_a_server_failure_is_retried_once_then_the_post_fails(rows):
+    first, second = rows.post(), rows.post()
+    model = FakeModel(_server_error())
+
+    one = run(rows, model)
+
+    assert (one.failed, one.waiting) == (0, 2)
+    assert rows.status(first) == "pending" and _attempts(rows, first) == 1
+
+    two = run(rows, model)
+
+    # Given up, and the run still stops: the service may be down.
+    assert (two.failed, two.waiting, len(model.sent)) == (1, 1, 2)
+    assert rows.status(first) == "failed" and rows.status(second) == "pending"
+    assert _attempts(rows, second) == 0
+
+    three = run(rows, FakeModel([SHOE]))
+
+    assert three.extracted == 1 and rows.status(second) == "processed"
+
+
+def test_the_retry_may_succeed(rows):
+    post = rows.post()
+    run(rows, FakeModel(_server_error()))
+
+    assert run(rows, FakeModel([SHOE])).extracted == 1
+    assert rows.status(post) == "processed"
+
+
+def test_an_edited_post_gets_its_attempts_back(rows):
+    post = rows.post()
+    run(rows, FakeModel(_server_error()))
+
+    rows.edit(post, POST + " جديد")
+
+    assert _attempts(rows, post) == 0
+
+
+def test_a_refusal_that_is_not_the_posts_fault_is_never_counted(rows):
+    post = rows.post()
+    model = FakeModel(llm.LLMUnavailable("RateLimitError", may_be_billed=False))
+
+    for _ in range(3):
+        run(rows, model)
+
+    assert rows.status(post) == "pending" and _attempts(rows, post) == 0
+
+
 def test_the_limit_caps_the_calls(rows):
     rows.post()
     rows.post()

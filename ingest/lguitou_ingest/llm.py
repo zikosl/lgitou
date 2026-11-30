@@ -11,17 +11,19 @@ MODEL = "claude-haiku-5-5"
 # USD per million tokens (input, output), prompts up to 100,000 tokens.
 # Source: platform.claude.com/docs/en/about-claude/pricing, read 2026-11-30.
 PRICES = {MODEL: (Decimal("0.10"), Decimal("0.50"))}
-MAX_OUTPUT_TOKENS = 4096
+MAX_OUTPUT_TOKENS = 2048
 API_URL = "https://api.anthropic.com"
 
 
 class LLMUnavailable(RuntimeError):
     """No answer. The post stays pending for another run."""
 
-    def __init__(self, reason: str, *, may_be_billed: bool):
+    def __init__(self, reason: str, *, may_be_billed: bool, transient: bool = False):
         super().__init__(reason)
         # False only when the request was refused before any work was done.
         self.may_be_billed = may_be_billed
+        # A server (5xx) or network failure: counted against the post, retried once.
+        self.transient = transient
 
 
 @dataclass(frozen=True)
@@ -80,9 +82,15 @@ class AnthropicClient:
             raise LLMUnavailable(
                 f"{type(error).__name__} (HTTP {error.status_code})",
                 may_be_billed=error.status_code >= 500,
+                transient=error.status_code >= 500,
             ) from None
         except anthropic.APIError as error:
-            raise LLMUnavailable(type(error).__name__, may_be_billed=True) from None
+            raise LLMUnavailable(
+                type(error).__name__,
+                may_be_billed=True,
+                # Timeouts are connection errors too.
+                transient=isinstance(error, anthropic.APIConnectionError),
+            ) from None
 
         finished = response.stop_reason == "end_turn"
         answer = "".join(b.text for b in response.content if b.type == "text")

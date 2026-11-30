@@ -95,6 +95,7 @@ def test_errors_keep_the_request_out_of_the_message(monkeypatch, status, billed)
         client(handler, []).extract("s", "secret post", SCHEMA)
 
     assert error.value.may_be_billed is billed
+    assert error.value.transient is (status >= 500)
     assert f"HTTP {status}" in str(error.value)
     assert "POST BODY HERE" not in str(error.value)
 
@@ -108,7 +109,7 @@ def test_a_network_failure(monkeypatch):
     with pytest.raises(llm.LLMUnavailable) as error:
         client(handler, []).extract("s", "t", SCHEMA)
 
-    assert error.value.may_be_billed is True
+    assert error.value.may_be_billed is True and error.value.transient is True
 
 
 def test_an_empty_key_is_refused():
