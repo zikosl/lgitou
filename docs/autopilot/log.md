@@ -38,3 +38,4 @@ STOP W1-3 · Mounir: install Docker Desktop (not found on PC), copy .env.example
 - Mounir: men daba, kteb log w rapports b Darija b horouf latines (CLAUDE.md, Langue interne).
 2026-11-29 23:52 · W1-3 · khlas · docker healthy (pg16+pgvector, redis), migrate x2 (5 versions), seed x2 (0 rows added), py 3.12.10, REQUIRE_DB=1: 287 pass 0 fail 0 skip · next W1-4
 2026-11-29 23:52 · W1-2, 01, 02 · khlas · tests ta3 DB dazou (D1 D4 D5, migration 0005) · Makefile ma tjerrebch (ma kach make f Windows, README fih les commandes) · 04 yb9a [~] 7ta S1
+2026-11-30 01:31 · RESUME · session li fatet wslet limite 5h (agents ingestion + search t7ebsou f nos tri9) · khlas: existing-bot.md · nos: ingest masking.py purge.py (bla tests), api search/ settings images vectors · daba nkemmel inline: W1-4, W1-5, 08, 10, 11...
