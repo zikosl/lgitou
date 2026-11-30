@@ -40,7 +40,12 @@ export function SearchApp({ lang, text }: { lang: Lang; text: Dictionary }) {
   }, []);
 
   useEffect(() => {
-    const back = () => {
+    const back = (event: PopStateEvent) => {
+      // Closing an enlarged photo returns to the results.
+      if (event.state?.lguitou === "results") {
+        setView("results");
+        return;
+      }
       latest.current += 1;
       setView("home");
     };
@@ -141,6 +146,11 @@ export function SearchApp({ lang, text }: { lang: Lang; text: Dictionary }) {
         )}
         {state.status === "done" && (
           <Results lang={lang} text={text} results={state.results} kind={kind} />
+        )}
+        {state.status !== "loading" && kind === "photo" && photo && again.current && (
+          <button type="button" className="more" onClick={() => open("crop")}>
+            {text.cropAgain}
+          </button>
         )}
       </section>
     );

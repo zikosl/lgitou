@@ -5,6 +5,8 @@ import { age, oldOffer, perPiece, price, unit } from "../lib/format.ts";
 import type { Dictionary, Lang } from "../lib/i18n.ts";
 import type { Offer } from "../lib/types.ts";
 import { wilaya } from "../lib/wilayas.ts";
+import { CopyButton } from "./CopyButton.tsx";
+import { Photo } from "./Photo.tsx";
 
 const external = { target: "_blank", rel: "noopener noreferrer" } as const;
 
@@ -22,10 +24,10 @@ function label(text: Dictionary, contact: Contact) {
 }
 
 // Each value on its own, so that they follow the direction of the page.
-function list(values: string[]) {
+function list(lang: Lang, values: string[]) {
   return values.map((value, index) => (
     <Fragment key={value}>
-      {index > 0 && "، "}
+      {index > 0 && (lang === "ar" ? "، " : ", ")}
       <bdi>{value}</bdi>
     </Fragment>
   ));
@@ -51,15 +53,11 @@ export function OfferCard({
     <li className="offer">
       <div className="row">
         {offer.image_url ? (
-          // Already small files, served by our API.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <Photo
             src={`/api${offer.image_url}`}
             alt={offer.title ?? text.noTitle}
-            width={96}
-            height={96}
-            loading="lazy"
-            decoding="async"
+            zoomLabel={text.zoom}
+            closeLabel={text.close}
           />
         ) : (
           <div className="no-photo">{text.noPhoto}</div>
@@ -82,7 +80,8 @@ export function OfferCard({
           <p className="meta">
             {offer.min_qty !== null && (
               <span>
-                {text.minQty}: {offer.min_qty}
+                {/* The post says how many, the data does not say of what. */}
+                {text.minQty}: {offer.min_qty} ({text.minQtyUnit})
               </span>
             )}
             {offer.wilaya_code !== null && <span>{wilaya(lang, offer.wilaya_code)}</span>}
@@ -94,13 +93,13 @@ export function OfferCard({
         <p className="variants">
           {sizes.length > 0 && (
             <>
-              {text.sizes}: {list(sizes)}
+              {text.sizes}: {list(lang, sizes)}
             </>
           )}
           {sizes.length > 0 && colors.length > 0 && " · "}
           {colors.length > 0 && (
             <>
-              {text.colors}: {list(colors)}
+              {text.colors}: {list(lang, colors)}
             </>
           )}
         </p>
@@ -109,7 +108,6 @@ export function OfferCard({
       <p className="seller">
         {offer.wholesaler && <bdi>{offer.wholesaler}</bdi>}
         <bdi dir="ltr">@{offer.channel}</bdi>
-        {offer.verified && <span className="badge">{text.verified}</span>}
       </p>
       <div className="actions">
         {contacts.map((contact) =>
@@ -128,6 +126,16 @@ export function OfferCard({
             </span>
           ),
         )}
+        {contacts
+          .filter((contact) => contact.kind === "call")
+          .map((contact) => (
+            <CopyButton
+              key={contact.label}
+              value={contact.label.replace(/\s/g, "")}
+              label={text.copy}
+              done={text.copied}
+            />
+          ))}
         {contacts.length === 0 && <span className="hint">{text.noContact}</span>}
         {source && (
           <a className="source" href={source} {...external}>

@@ -27,7 +27,7 @@ const offer = (id: number, values: object = {}) => ({
   verified: false,
   contact_phones: ["+213550000000"],
   contact_handle: "@synthetic_seller",
-  image_url: null,
+  image_url: "/images/synthetic.png",
   ...values,
 });
 
@@ -71,6 +71,8 @@ const EMPTY = {
 
 async function answer(page: Page, body: object, status = 200) {
   const seen: { url: string; method: string; type: string; bytes: number }[] = [];
+  // Every offer photo is the same synthetic picture.
+  await page.route("**/api/images/**", (route) => route.fulfill({ path: PHOTO }));
   await page.route("**/api/search/**", async (route) => {
     const request = route.request();
     seen.push({
@@ -230,6 +232,21 @@ test("nothing found", async ({ page }) => {
   await page.screenshot({ path: `${SCREENS}/empty-ar.png`, fullPage: true });
 });
 
+test("without the same product, the page says so first", async ({ page }) => {
+  const close = {
+    best_tier: 2, category: null, only_old: false, offers_count: 1,
+    groups: [{ ...RESULTS.groups[1], offers: [offer(5, { product_id: null })] }],
+  };
+  await answer(page, close);
+  await page.goto("/ar");
+
+  await page.locator('input[type="file"]').setInputFiles(PHOTO);
+  await page.getByRole("button", { name: "قلّب على هذا" }).click();
+
+  await expect(page.getByText("ما لقيناش نفس المنتج اليوم.")).toBeVisible();
+  await page.screenshot({ path: `${SCREENS}/close-ar.png`, fullPage: true });
+});
+
 test("errors say what to do, and a network error can be retried", async ({ page }) => {
   let calls = 0;
   await page.route("**/api/search/**", async (route) => {
@@ -242,6 +259,7 @@ test("errors say what to do, and a network error can be retried", async ({ page 
   await page.getByRole("searchbox").fill("sac");
   await page.keyboard.press("Enter");
   await expect(problem(page)).toContainText("ما كاش كونيكسيون");
+  await page.screenshot({ path: `${SCREENS}/error-ar.png`, fullPage: true });
   await page.getByRole("button", { name: "عاود" }).click();
 
   await expect(page.getByRole("heading", { name: "ما لقيناهوش اليوم." })).toBeVisible();
@@ -274,6 +292,62 @@ for (const [lang, heading] of [
     await page.screenshot({ path: `${SCREENS}/results-${lang}.png`, fullPage: true });
   });
 }
+
+test("the number can be copied and the minimum says its unit is unsure", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await answer(page, RESULTS);
+  await page.goto("/ar");
+  await page.getByRole("searchbox").fill("sac");
+  await page.keyboard.press("Enter");
+
+  const card = page.locator(".offer").first();
+  await expect(card).toContainText("الأقل: 6 (تأكد: حبة ولا كرطونة؟)");
+  await card.getByRole("button", { name: "انسخ النيمرو" }).click();
+  await expect(card.getByRole("button", { name: "تنسخ" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("0550000000");
+});
+
+test("a tap enlarges the offer photo and back returns to the results", async ({ page }) => {
+  await answer(page, RESULTS);
+  await page.goto("/ar");
+  await page.getByRole("searchbox").fill("sac");
+  await page.keyboard.press("Enter");
+
+  await page.getByRole("button", { name: /كبّر التصويرة/ }).first().click();
+  const viewer = page.getByRole("dialog");
+  await expect(viewer).toBeVisible();
+  expect((await viewer.locator("img").boundingBox())!.width).toBeGreaterThan(300);
+  await page.screenshot({ path: `${SCREENS}/zoom-ar.png` });
+
+  await page.goBack();
+  await expect(viewer).toHaveCount(0);
+  await expect(page.locator(".offer").first()).toBeVisible();
+
+  await page.getByRole("button", { name: /كبّر التصويرة/ }).first().click();
+  await page.getByRole("button", { name: "سكّر" }).click();
+  await expect(viewer).toHaveCount(0);
+  await expect(page.locator(".offer").first()).toBeVisible();
+});
+
+test("the same photo can be cropped again from the results", async ({ page }) => {
+  const seen = await answer(page, EMPTY);
+  await page.goto("/ar");
+  await page.locator('input[type="file"]').setInputFiles(PHOTO);
+  await page.getByRole("button", { name: "قلّب على هذا" }).click();
+  await expect(page.getByRole("heading", { name: "ما لقيناهوش اليوم." })).toBeVisible();
+
+  await page.getByRole("button", { name: "عاود قص التصويرة" }).click();
+  await expect(page.getByRole("heading", { name: /قص المنتج/ })).toBeVisible();
+  await page.getByRole("button", { name: "قلّب على هذا" }).click();
+  await expect(page.getByRole("heading", { name: "ما لقيناهوش اليوم." })).toBeVisible();
+  expect(seen).toHaveLength(2);
+
+  await page.goBack();
+  await expect(page.locator('input[type="file"]')).toBeAttached();
+});
 
 test("an unknown language is not found", async ({ page }) => {
   const response = await page.goto("/es");
