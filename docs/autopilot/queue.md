@@ -32,7 +32,9 @@ Tertib (0005): 08, P60, 07, 10, 11 photo, 13, 09, 11 texte, 12.
 - [~] 12. frontend-dev + ui-ux-designer: Next.js PWA RTL: صفحة البحث، النتائج، "وصل اليوم" (docs/review/package-final.md §4-5).
 - [~] 13. qa-tester: سكريبت eval Gate 1 (top-5 ≥ 70% على 200 تصويرة). STOP إذا ما كاينش 200 تصويرة.
 
-- [ ] CHAPTER END · Engine / Gate 1: full council on what was built + review-loop on screens, head-manager writes docs/decisions/ if needed.
+- [x] CHAPTER END · Engine / Gate 1: full council on what was built + review-loop on screens, head-manager writes docs/decisions/ if needed. (Council tdar: docs/decisions/0006. review-loop: 0 Blocker, 0 Major. **Gate 1 ma t9assch (0/200), chapitre yeb9a na9es.**)
+
+> **BLOCKED (0006):** tasks 14-17 yet2ajlou, 07-13 yeb9aw [~]. Task 03 w W1-4 mahbousin: bla ay qraya mel t.me bla accord ktabi (veto juriste). Awel code ki tests Python yemchiw: docs/backlog.md B1.
 
 ## الأسابيع 5-6 · الحسابات والحدود
 - [ ] 14. backend-dev: login Google + email، Telegram Login، device ID.
