@@ -87,6 +87,7 @@ def test_a_complete_post():
     ("text", "title"),
     [
         ("Montre T500 ✅️\nPrix: 1500 da", "Montre T500"),
+        ("B350 🥇🥇\nAvec kit\nالسعر 280 ألف", "B350"),
         ("Huile Test 200 ml\n31 الف جملة فقط ✅", "Huile Test 200 ml"),
         ("خلاط كهربائي بسعر 1500 دج", "خلاط كهربائي"),
         ("Airpods test 600 da la pièce", "Airpods test"),

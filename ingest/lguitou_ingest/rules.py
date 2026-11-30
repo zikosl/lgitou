@@ -107,6 +107,7 @@ _FLUFF_START = re.compile(
     re.IGNORECASE,
 )
 _PLACEHOLDER = re.compile(r"\[(?:PHONE|EMAIL|LINK|HANDLE|NAME)\]")
+_MODEL_CODE = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{1,2}-?[0-9]{2,}(?![A-Za-z0-9])")
 
 
 def _shown(line: str) -> str:
@@ -198,7 +199,8 @@ def _title_of(line: str) -> str | None:
             flags=re.IGNORECASE,
         )
     shown = shown.strip(" .,:;!?*•-_=|/\\()[]{}<>\"'~#+")
-    if sum(char.isalpha() for char in shown) < 3:
+    # Three letters, or a model code such as "B350".
+    if sum(char.isalpha() for char in shown) < 3 and not _MODEL_CODE.search(shown):
         return None
     return shown[: answers.MAX_TITLE].strip()
 
