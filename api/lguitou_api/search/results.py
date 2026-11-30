@@ -142,7 +142,8 @@ def latest_per_channel(offers: Sequence[Offer]) -> list[Offer]:
 
 _VISIBLE = """
     o.status = 'active' AND c.status = ANY (%(statuses)s)
-    AND o.posted_at > now() - make_interval(days => %(max_age)s)
+    AND o.posted_at
+        > coalesce(%(as_of)s::timestamptz, now()) - make_interval(days => %(max_age)s)
 """
 
 _OFFERS = f"""
@@ -152,7 +153,8 @@ _OFFERS = f"""
         o.price_unit, o.units_per_price, o.min_qty, o.variants,
         coalesce(o.wilaya_code, c.wilaya_code), o.contact_phone, o.contact_handle,
         o.posted_at,
-        greatest(0, floor(extract(epoch FROM now() - o.posted_at) / 86400))::int,
+        greatest(0, floor(extract(epoch FROM
+            coalesce(%(as_of)s::timestamptz, now()) - o.posted_at) / 86400))::int,
         (SELECT i.storage_key FROM offer_images i
             WHERE i.offer_id = o.id AND i.storage_key IS NOT NULL
             ORDER BY i.image_no LIMIT 1),
@@ -176,18 +178,26 @@ _BY_CATEGORY = _OFFERS + """
 """
 
 
-def _visible_values() -> dict:
+def _visible_values(as_of: datetime | None = None) -> dict:
     return {
         "statuses": list(settings.VISIBLE_CHANNEL_STATUSES),
         "max_age": settings.MAX_AGE_DAYS,
+        "as_of": as_of,
     }
 
 
 def fetch_offers(
-    conn: psycopg.Connection, products: Sequence[int] = (), offers: Sequence[int] = ()
+    conn: psycopg.Connection,
+    products: Sequence[int] = (),
+    offers: Sequence[int] = (),
+    as_of: datetime | None = None,
 ) -> list[Offer]:
     """Visible offers of these products, plus these offers."""
-    values = {**_visible_values(), "products": list(products), "offers": list(offers)}
+    values = {
+        **_visible_values(as_of),
+        "products": list(products),
+        "offers": list(offers),
+    }
     return [Offer(*row) for row in conn.execute(_BY_PRODUCT_OR_ID, values)]
 
 
@@ -274,6 +284,7 @@ def photo_results(
     hits: Sequence[ImageHit],
     category: str | None = None,
     thresholds: settings.Thresholds = settings.DEFAULT_THRESHOLDS,
+    as_of: datetime | None = None,
 ) -> Results:
     """The result page of a photo search.
 
@@ -292,11 +303,11 @@ def photo_results(
 
     if best:
         # The matched offers first, to learn their products; then whole products.
-        matched = fetch_offers(conn, offers=list(best))
+        matched = fetch_offers(conn, offers=list(best), as_of=as_of)
         products = sorted({o.product_id for o in matched if o.product_id is not None})
         groups = []
         for (kind, number), offers in _grouped(
-            fetch_offers(conn, products=products, offers=list(best))
+            fetch_offers(conn, products, list(best), as_of)
         ).items():
             scores = [best[o.id] for o in offers if o.id in best]
             # Every group holds at least one matched offer.
@@ -313,15 +324,17 @@ def photo_results(
         if results.groups:
             return results
 
-    return category_results(conn, category)
+    return category_results(conn, category, as_of)
 
 
-def category_results(conn: psycopg.Connection, category: str | None) -> Results:
+def category_results(
+    conn: psycopg.Connection, category: str | None, as_of: datetime | None = None
+) -> Results:
     """Latest offers of a category (tier 4), or nothing found (tier 5)."""
     if category is None:
         return Results(Tier.NOT_FOUND)
     values = {
-        **_visible_values(),
+        **_visible_values(as_of),
         "category": category,
         "limit": settings.CATEGORY_OFFERS,
     }

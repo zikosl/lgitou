@@ -218,6 +218,20 @@ eval_9903,eval_9903.jpg,eval_9903_crop.jpg,test,raw_photo,seller_photo,direct,se
 
 الجمع مبرمج في الأسبوع 1. الحقيقة تستنى حتى يكون الـ index واجد وقبل Gate 1.
 
+## Tachghil ta3 eval
+
+Poids CLIP w index lazem ykounou wajdin. Tsawer barra mel repo.
+
+```powershell
+.venv\Scripts\python.exe -m lguitou_api.search.evaluate --split dev --photos CHEMIN
+.venv\Scripts\python.exe -m lguitou_api.search.evaluate --split test --photos CHEMIN --rules-approved
+```
+
+- `--database-url`: nouskha mjammda ta3 index. L'âge ta3 offres yetḥseb 3la youm ta3 `index_snapshot`.
+- Split test bla 200 taswira `in_index=yes` bezzabt: STOP. `--rules-approved` ghir mba3d ma Mounir ywafe9.
+- Ma yekteb walou f DB. Kol run yzid ster ta3 a3dad f `docs/eval/runs.jsonl`.
+- Code: 0 mliḥ, 1 Gate fail wela erreur, 2 STOP.
+
 ## 11. checklist قبل تشغيل الـ eval (task 13)
 
 - [ ] Mounir وافق على القواعد والتقسيم وطريقة الحساب.

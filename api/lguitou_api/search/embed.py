@@ -97,4 +97,8 @@ def load_clip(environ=os.environ) -> ClipEmbedder:
         model_name, pretrained=str(weights), device="cpu", weights_only=True
     )
     # The tokenizer vocabulary ships with the open_clip package: no download.
-    return ClipEmbedder(model, preprocess, open_clip.get_tokenizer(model_name))
+    embedder = ClipEmbedder(model, preprocess, open_clip.get_tokenizer(model_name))
+    # Written with every evaluation run: which model gave these numbers.
+    sha = environ["CLIP_WEIGHTS_SHA256"].strip().lower()
+    embedder.name = f"{model_name} sha256:{sha[:12]}"
+    return embedder

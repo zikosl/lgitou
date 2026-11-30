@@ -1,9 +1,11 @@
 """Closest offer photos of a search photo: pHash and CLIP vector (HNSW).
 
 The search photo is only passed as a hash and a vector. Nothing is written.
+``as_of`` replaces the present time, to evaluate a frozen copy of the index.
 """
 
 from dataclasses import dataclass
+from datetime import datetime
 
 import psycopg
 
@@ -28,7 +30,8 @@ _VISIBLE = """
     JOIN channels c ON c.id = o.channel_id
     WHERE o.status = 'active'
         AND c.status = ANY (%(statuses)s)
-        AND o.posted_at > now() - make_interval(days => %(max_age)s)
+        AND o.posted_at
+            > coalesce(%(as_of)s::timestamptz, now()) - make_interval(days => %(max_age)s)
         AND i.clip_emb IS NOT NULL
 """
 
@@ -59,6 +62,7 @@ def nearest_images(
     *,
     limit: int = settings.PHOTO_TOP_IMAGES,
     max_distance: int = settings.DEFAULT_THRESHOLDS.phash_max_distance,
+    as_of: datetime | None = None,
 ) -> list[ImageHit]:
     """The ``limit`` closest photos by vector, plus every near-identical pHash.
 
@@ -70,6 +74,7 @@ def nearest_images(
         "statuses": list(settings.VISIBLE_CHANNEL_STATUSES),
         "max_age": settings.MAX_AGE_DAYS,
         "distance": max_distance,
+        "as_of": as_of,
     }
     with conn.transaction():
         # Local to this transaction. The iterative scan keeps filling the result
