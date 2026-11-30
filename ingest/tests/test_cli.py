@@ -1,5 +1,8 @@
 """Command line, dry run only: no database, no network."""
 
+import os
+import time
+
 import pytest
 
 from lguitou_ingest.__main__ import main
@@ -38,25 +41,54 @@ def test_dry_run_saves_the_page_and_tests_a_photo(
     transport.page(build_page(message(5, photos=[photo])))
     transport.photo(photo, make_png())
 
+    pages = tmp_path / "data" / "pages"
     code = run(
         "--dry-run", "--channel", CHANNEL,
-        "--save-html", str(tmp_path / "pages"), "--test-photo",
+        "--save-html", str(pages), "--test-photo",
     )
 
     assert code == 0
-    assert (tmp_path / "pages" / f"{CHANNEL}.html").is_file()
+    assert (pages / f"{CHANNEL}.html").is_file()
     assert "test photo ok, png 8x6" in capsys.readouterr().out
     assert not (tmp_path / "data" / "images").exists()
 
 
 def test_page_is_saved_even_when_parsing_fails(run, tmp_path, transport, capsys):
     transport.page("<html>something else</html>")
+    pages = tmp_path / "data" / "pages"
 
-    code = run("--dry-run", "--channel", CHANNEL, "--save-html", str(tmp_path / "pages"))
+    code = run("--dry-run", "--channel", CHANNEL, "--save-html", str(pages))
 
     assert code == 1
-    assert (tmp_path / "pages" / f"{CHANNEL}.html").is_file()
+    assert (pages / f"{CHANNEL}.html").is_file()
     assert "ParseError" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("folder", ["elsewhere", "data/../elsewhere"])
+def test_pages_are_never_saved_outside_the_data_folder(run, tmp_path, folder, transport):
+    with pytest.raises(SystemExit) as caught:
+        run("--dry-run", "--channel", CHANNEL, "--save-html", str(tmp_path / folder))
+
+    assert caught.value.code == 2
+    assert transport.requests == []
+
+
+def test_every_run_deletes_saved_pages_older_than_seven_days(
+    run, tmp_path, synthetic_page, capsys
+):
+    pages = tmp_path / "data" / "pages"
+    pages.mkdir(parents=True)
+    old, recent = pages / "old.html", pages / "recent.html"
+    for path, days in ((old, 8), (recent, 6)):
+        path.write_text(synthetic_page, encoding="utf-8")
+        stamp = time.time() - days * 86_400
+        os.utime(path, (stamp, stamp))
+
+    run("--dry-run", "--channel", CHANNEL, "--html", str(recent))
+
+    assert not old.exists()
+    assert recent.exists()
+    assert "deleted 1 saved page(s)" in capsys.readouterr().out
 
 
 def test_unexpected_photo_host_fails(run, transport, build_page, message, capsys):

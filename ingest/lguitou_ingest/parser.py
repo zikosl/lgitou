@@ -1,7 +1,8 @@
 """Read the public preview page https://t.me/s/<channel>.
 
-WARNING: the markup handled here was written from memory. No real page was
-opened. Check it with ``python -m lguitou_ingest --dry-run`` before trusting it.
+The markup was first written from memory, then checked on five real channel
+pages on 2026-11-30. Telegram can change it at any time: check a new channel
+with ``python -m lguitou_ingest --dry-run`` before trusting the result.
 
 The parser raises ParseError when the page does not look as expected, so that a
 markup change is noticed instead of silently producing nothing.
@@ -61,6 +62,8 @@ OTHER_MEDIA = {
     "message_media_not_supported": "not shown by the preview",
     LINK_PREVIEW: "link preview",
 }
+
+EMPTY_ALBUM = "album not shown by the preview"
 
 # Elements allowed to carry a CDN image without being a post photo.
 OTHER_IMAGES = frozenset(
@@ -214,8 +217,16 @@ def _read_block(block: Node, username: str) -> _Block:
     posted_at = _posted_at(nodes, post_id)
 
     items = [node for node in nodes if ALBUM_ITEM in node.classes]
-    in_album = bool(items) or any(ALBUM in node.classes for node in nodes)
-    if in_album and not items:
+    wrappers = [node for node in nodes if ALBUM in node.classes]
+    # Seen on real pages: an album whose media the preview does not show is an
+    # empty frame. A frame that holds links or images without the item class is
+    # different: the markup changed, and that must be noticed.
+    empty_album = bool(wrappers) and not items
+    if empty_album and any(
+        child.tag in ("a", "img", "video") or _background_url(child)
+        for wrapper in wrappers
+        for child in walk(wrapper)
+    ):
         raise ParseError(f"album without items on message {post_id}")
     ids = {post_id} | {_linked_id(node, username) for node in items}
     if len(ids) > MAX_ALBUM:
@@ -257,6 +268,8 @@ def _read_block(block: Node, username: str) -> _Block:
         for cls in node.classes
         if cls in OTHER_MEDIA
     }
+    if empty_album:
+        media.add(EMPTY_ALBUM)
 
     ordered = tuple(sorted(ids))
     post = None
@@ -297,7 +310,7 @@ def parse_page(html: str, username: str) -> Page:
 
     page = Page()
     oldest: tuple[int, datetime] | None = None
-    content = unrecognized = photo_count = unknown_images = 0
+    content = unrecognized = photo_count = unknown_images = empty_albums = 0
     for node in blocks:
         if SERVICE in node.classes:
             # "Channel created", pinned notices: nothing to keep.
@@ -308,6 +321,7 @@ def parse_page(html: str, username: str) -> Page:
         content += 1
         page.message_ids.update(block.ids)
         unknown_images += block.unknown_images
+        empty_albums += EMPTY_ALBUM in block.media
         if oldest is None or block.ids[0] < oldest[0]:
             oldest = (block.ids[0], block.posted_at)
         if block.post:
@@ -332,6 +346,8 @@ def parse_page(html: str, username: str) -> Page:
         page.warnings.append(f"{unrecognized} message(s) with unrecognized content")
     if unknown_images:
         page.warnings.append(f"{unknown_images} image(s) in unknown elements")
+    if empty_albums:
+        page.warnings.append(f"{empty_albums} album(s) not shown by the preview")
     if content >= 3 and not any(post.body for post in page.posts):
         page.warnings.append(f"no text in any of {content} messages: check {TEXT}")
     return page

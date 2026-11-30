@@ -147,3 +147,41 @@ def test_nul_characters_are_removed(build_page, message):
     page = parse_page(build_page(message(5, text="a\x00b")), CHANNEL)
 
     assert "\x00" not in page.posts[0].body
+
+
+def _album_frame(inside, text='''texte synthetique'''):
+    block = (
+        '<div class="tgme_widget_message text_not_supported_wrap" '
+        f'data-post="{CHANNEL}/20">'
+        '<div class="tgme_widget_message_grouped_wrap js-message_grouped_wrap">'
+        '<div class="tgme_widget_message_grouped js-message_grouped">'
+        f'<div class="tgme_widget_message_grouped_layer">{inside}</div></div></div>'
+        + (f'<div class="tgme_widget_message_text">{text}</div>' if text else '')
+        + f'<a class="tgme_widget_message_date" href="https://t.me/{CHANNEL}/20">'
+        '<time datetime="2026-11-20T10:00:00+00:00">x</time></a></div>'
+    )
+    return f'<section class="tgme_channel_history">{block}</section>'
+
+
+def test_an_album_the_preview_does_not_show_keeps_its_text():
+    page = parse_page(_album_frame(''), CHANNEL)
+
+    assert [(post.message_id, post.body, post.photos) for post in page.posts] == [
+        (20, 'texte synthetique', ())
+    ]
+    assert page.warnings == ['1 album(s) not shown by the preview']
+
+
+def test_an_empty_album_without_text_is_skipped_not_failed():
+    page = parse_page(_album_frame('', text=''), CHANNEL)
+
+    assert page.posts == []
+    assert page.skipped == [(20, 'album not shown by the preview')]
+    assert 20 in page.message_ids
+
+
+def test_an_album_with_unknown_item_markup_is_still_an_error():
+    inside = f'<a class="renamed_item" href="https://t.me/{CHANNEL}/20"></a>'
+
+    with pytest.raises(ParseError, match='album without items'):
+        parse_page(_album_frame(inside), CHANNEL)

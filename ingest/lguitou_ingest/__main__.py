@@ -24,6 +24,8 @@ from lguitou_ingest.net import (
     check_url,
 )
 from lguitou_ingest.parser import Page, ParseError, parse_page
+from lguitou_ingest.purge import purge_saved_pages
+from lguitou_ingest.sample import SAMPLE_NAME, purge_sample
 from lguitou_ingest.storage import LocalStorage
 
 # ingest/lguitou_ingest/__main__.py -> repository root (editable install).
@@ -100,6 +102,11 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         parser.error("--html takes exactly one --channel and no network option")
     if args.add and not args.channel:
         parser.error("--add needs --channel")
+    # Saved pages stay in the data folder, where the 7 day purge finds them.
+    if args.save_html and not args.save_html.resolve().is_relative_to(
+        args.data_dir.resolve()
+    ):
+        parser.error(f"--save-html must be inside the data folder ({args.data_dir})")
     if len(args.channel) > args.limit:
         parser.error(f"more than {args.limit} channels: raise --limit")
     return args
@@ -250,6 +257,16 @@ def _collect(args, fetcher: Fetcher) -> int:
     return EXIT_OK if ok and not missing else EXIT_FAILED
 
 
+def _purge_pages(data_dir: Path) -> None:
+    result = purge_saved_pages(data_dir)
+    if result.removed:
+        print(f"ingest: deleted {len(result.removed)} saved page(s) older than 7 days")
+    for path, reason in result.failed:
+        print(f"ingest: could not delete {path}: {reason}", file=sys.stderr)
+    if purge_sample(data_dir / "sample" / SAMPLE_NAME):
+        print("ingest: deleted the post sample older than 60 days")
+
+
 def main(argv: list[str] | None = None, fetcher: Fetcher | None = None) -> int:
     # Arabic text must not crash a redirected Windows console.
     for stream in (sys.stdout, sys.stderr):
@@ -260,6 +277,9 @@ def main(argv: list[str] | None = None, fetcher: Fetcher | None = None) -> int:
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s"
     )
+
+    # Every run, flood pause included: saved pages hold published phone numbers.
+    _purge_pages(args.data_dir)
 
     cooldown = args.data_dir / "collector_cooldown"
     if not args.html:
