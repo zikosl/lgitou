@@ -29,7 +29,7 @@ Tertib (0005): 08, P60, 07, 10, 11 photo, 13, 09, 11 texte, 12.
 - [~] 09. search-ml-engineer: normalisation عربي/فرنسي/دارجة لاتينية + synonyms + bge-m3 + RRF (docs/search.md).
 - [~] 10. search-ml-engineer: clustering نفس المنتج + 5 مستويات المشابهة.
 - [~] 11. backend-dev: FastAPI endpoints: /search/photo (مع crop)، /search/text، /offers/{id}، /today.
-- [ ] 12. frontend-dev + ui-ux-designer: Next.js PWA RTL: صفحة البحث، النتائج، "وصل اليوم" (docs/review/package-final.md §4-5).
+- [~] 12. frontend-dev + ui-ux-designer: Next.js PWA RTL: صفحة البحث، النتائج، "وصل اليوم" (docs/review/package-final.md §4-5).
 - [~] 13. qa-tester: سكريبت eval Gate 1 (top-5 ≥ 70% على 200 تصويرة). STOP إذا ما كاينش 200 تصويرة.
 
 - [ ] CHAPTER END · Engine / Gate 1: full council on what was built + review-loop on screens, head-manager writes docs/decisions/ if needed.

@@ -1,0 +1,19 @@
+import type { MetadataRoute } from "next";
+
+export default function manifest(): MetadataRoute.Manifest {
+  return {
+    name: "لقيتو · Lguitou",
+    short_name: "لقيتو",
+    start_url: "/ar",
+    display: "standalone",
+    lang: "ar-DZ",
+    dir: "rtl",
+    background_color: "#f6f5f1",
+    theme_color: "#0f5c4a",
+    icons: [
+      { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
+  };
+}

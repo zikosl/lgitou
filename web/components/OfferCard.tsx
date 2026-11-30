@@ -1,0 +1,140 @@
+import { Fragment } from "react";
+
+import { handleContact, phoneContact, postUrl, type Contact } from "../lib/contact.ts";
+import { age, oldOffer, perPiece, price, unit } from "../lib/format.ts";
+import type { Dictionary, Lang } from "../lib/i18n.ts";
+import type { Offer } from "../lib/types.ts";
+import { wilaya } from "../lib/wilayas.ts";
+
+const external = { target: "_blank", rel: "noopener noreferrer" } as const;
+
+function label(text: Dictionary, contact: Contact) {
+  if (contact.kind === "call") {
+    return (
+      <>
+        {text.call} <bdi dir="ltr">{contact.label}</bdi>
+      </>
+    );
+  }
+  if (contact.kind === "whatsapp") return <bdi>WhatsApp</bdi>;
+  if (contact.kind === "telegram") return <bdi>Telegram</bdi>;
+  return <bdi>{contact.label}</bdi>;
+}
+
+// Each value on its own, so that they follow the direction of the page.
+function list(values: string[]) {
+  return values.map((value, index) => (
+    <Fragment key={value}>
+      {index > 0 && "، "}
+      <bdi>{value}</bdi>
+    </Fragment>
+  ));
+}
+
+export function OfferCard({
+  lang,
+  text,
+  offer,
+}: {
+  lang: Lang;
+  text: Dictionary;
+  offer: Offer;
+}) {
+  const contacts = offer.contact_phones.map(phoneContact);
+  if (offer.contact_handle) contacts.push(handleContact(offer.contact_handle));
+  const source = postUrl(offer.post_url);
+  const each = perPiece(lang, offer);
+  const carton = offer.price_unit === "carton" && !offer.units_per_price;
+  const { sizes = [], colors = [] } = offer.variants;
+
+  return (
+    <li className="offer">
+      <div className="row">
+        {offer.image_url ? (
+          // Already small files, served by our API.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={`/api${offer.image_url}`}
+            alt={offer.title ?? text.noTitle}
+            width={96}
+            height={96}
+            loading="lazy"
+            decoding="async"
+          />
+        ) : (
+          <div className="no-photo">{text.noPhoto}</div>
+        )}
+        <div className="facts">
+          {offer.price_dzd === null ? (
+            <p className="price missing">{text.priceMissing}</p>
+          ) : (
+            <p className="price">
+              <bdi>{price(lang, offer.price_dzd)}</bdi>{" "}
+              <small>{carton ? text.cartonUnknown : unit(lang, offer)}</small>
+            </p>
+          )}
+          {each && <p>{each}</p>}
+          {offer.title && (
+            <p className="title" dir="auto">
+              {offer.title}
+            </p>
+          )}
+          <p className="meta">
+            {offer.min_qty !== null && (
+              <span>
+                {text.minQty}: {offer.min_qty}
+              </span>
+            )}
+            {offer.wilaya_code !== null && <span>{wilaya(lang, offer.wilaya_code)}</span>}
+            <span>{age(lang, offer.age_days)}</span>
+          </p>
+        </div>
+      </div>
+      {(sizes.length > 0 || colors.length > 0) && (
+        <p className="variants">
+          {sizes.length > 0 && (
+            <>
+              {text.sizes}: {list(sizes)}
+            </>
+          )}
+          {sizes.length > 0 && colors.length > 0 && " · "}
+          {colors.length > 0 && (
+            <>
+              {text.colors}: {list(colors)}
+            </>
+          )}
+        </p>
+      )}
+      {offer.old && <p className="old-badge">{oldOffer(lang, offer.age_days)}</p>}
+      <p className="seller">
+        {offer.wholesaler && <bdi>{offer.wholesaler}</bdi>}
+        <bdi dir="ltr">@{offer.channel}</bdi>
+        {offer.verified && <span className="badge">{text.verified}</span>}
+      </p>
+      <div className="actions">
+        {contacts.map((contact) =>
+          contact.href ? (
+            <a
+              key={contact.href}
+              className={`contact ${contact.kind}`}
+              href={contact.href}
+              {...(contact.kind === "call" ? {} : external)}
+            >
+              <span>{label(text, contact)}</span>
+            </a>
+          ) : (
+            <span key={contact.label} className="contact plain">
+              <bdi>{contact.label}</bdi>
+            </span>
+          ),
+        )}
+        {contacts.length === 0 && <span className="hint">{text.noContact}</span>}
+        {source && (
+          <a className="source" href={source} {...external}>
+            {text.source}
+          </a>
+        )}
+      </div>
+    </li>
+  );
+}

@@ -28,6 +28,9 @@ dist/
 node_modules/
 .next/
 web/out/
+web/next-env.d.ts
+web/test-results/
+web/playwright-report/
 
 # Logs and OS files
 *.log
