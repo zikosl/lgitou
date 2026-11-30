@@ -126,6 +126,46 @@ def test_prices_quantities_sizes_and_dates_stay_readable(text):
     assert masked.names == 0
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "المنتج 6130000000015 متوفر",  # Algerian EAN-13, valid check digit
+        "ref 6901234567892",  # Chinese EAN-13
+        "code barre: 012345678905",  # UPC announced as a barcode
+        "باركود 12345670",  # EAN-8 announced as a barcode
+    ],
+)
+def test_a_barcode_is_not_a_phone_number(text):
+    masked = mask_for_llm(text)
+
+    assert masked.text == text
+    assert masked.contacts == Contacts()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "6130000000012",  # wrong check digit: not believed to be a barcode
+        "8613800000007",  # 13 digits, a foreign mobile without "+"
+        "code barre 0550000001",  # a mobile stays a mobile whatever is announced
+        "EAN 213550000001",
+        "00213550000001",
+    ],
+)
+def test_a_phone_like_number_is_still_hidden_near_barcode_rules(text):
+    masked = mask_for_llm(text)
+
+    assert masked.contacts.phones
+    assert PHONE in masked.text
+
+
+def test_a_barcode_and_a_phone_on_the_same_post():
+    masked = mask_for_llm("EAN 6130000000015\n0550000001")
+
+    assert masked.text == f"EAN 6130000000015\n{PHONE}"
+    assert masked.contacts.phones == (MOBILE,)
+
+
 def test_a_price_next_to_a_phone_number_survives():
     masked = mask_for_llm("السعر 1200 دج\n0550000001\nالكمية 12")
 

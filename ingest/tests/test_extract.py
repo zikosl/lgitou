@@ -341,6 +341,39 @@ def test_text_added_later_updates_the_same_offer(rows):
     assert rows.offers(post) == [(0, "حذاء رياضي", Decimal("1200.00"))]
 
 
+SANDAL = item(title="صندل", price_dzd=900)
+
+
+def test_an_album_with_one_photo_per_item_gives_each_its_photo(rows):
+    post = rows.post(POST + " و صندل 900 دج", photos=2)
+
+    run(rows, FakeModel([SHOE, SANDAL]))
+
+    assert rows.links(post) == [(0,), (1,)]
+
+
+@pytest.mark.parametrize("photos", [1, 3])
+def test_an_album_that_cannot_be_matched_shows_no_photo_with_a_wrong_price(
+    rows, photos
+):
+    post = rows.post(POST + " و صندل 900 دج", photos=photos)
+
+    run(rows, FakeModel([SHOE, SANDAL]))
+
+    assert len(rows.offers(post)) == 2
+    assert rows.links(post) == [(None,)] * photos
+
+
+def test_an_album_read_again_with_one_item_gets_all_its_photos_back(rows):
+    post = rows.post(POST + " و صندل 900 دج", photos=3)
+    run(rows, FakeModel([SHOE, SANDAL]))
+    rows.edit(post, POST)
+
+    run(rows, FakeModel([SHOE]))
+
+    assert rows.links(post) == [(0,)] * 3
+
+
 def test_a_new_reading_replaces_items_and_drops_stale_search_fields(rows):
     post = rows.post(POST + " و صندل 900 دج", photos=1)
     sandal = item(title="صندل", price_dzd=900)
@@ -516,6 +549,50 @@ def test_withdrawal_erases_what_the_model_read(rows, change):
     assert rows.offers(read) == [] and rows.status(read) == "pending"
     assert len(rows.offers(textless)) == 1 and len(rows.offers(other)) == 1
     assert rows.links(read) == [(None,)]
+
+
+def test_a_removed_channel_keeps_no_visible_offer_even_if_shown_again(rows):
+    channel = rows.channel()
+    textless = rows.post(None, channel=channel, photos=1)
+    other = rows.post()
+    run(rows, FakeModel([SHOE]))
+
+    rows.conn.execute("UPDATE channels SET status = 'removed' WHERE id = %s", (channel,))
+    rows.conn.execute("UPDATE channels SET status = 'active' WHERE id = %s", (channel,))
+    run(rows, FakeModel([SHOE]))
+
+    assert rows.offers(textless, "status") == [("removed",)]
+    assert rows.offers(other, "status") == [("active",)]
+
+
+def test_a_withdrawn_agreement_alone_keeps_the_photo_only_offers(rows):
+    channel = rows.channel()
+    textless = rows.post(None, channel=channel, photos=1)
+    run(rows)
+
+    rows.conn.execute(
+        "UPDATE channels SET ai_consent_at = NULL WHERE id = %s", (channel,)
+    )
+
+    assert rows.offers(textless, "status") == [("active",)]
+
+
+def test_a_product_loses_the_title_of_a_leaving_channel(rows):
+    leaving, staying = rows.channel(), rows.channel()
+    first = rows.post(channel=leaving)
+    second = rows.post(channel=staying)
+    run(rows, FakeModel([{**SHOE, "title": "حذاء الأول"}], [{**SHOE, "title": "الثاني"}]))
+    product = rows.conn.execute(
+        "INSERT INTO products (title) VALUES ('حذاء الأول') RETURNING id"
+    ).fetchone()[0]
+    rows.conn.execute(
+        "UPDATE offers SET product_id = %s WHERE raw_post_id IN (%s, %s)",
+        (product, first, second),
+    )
+
+    rows.conn.execute("UPDATE channels SET status = 'removed' WHERE id = %s", (leaving,))
+
+    assert rows.conn.execute("SELECT title FROM products").fetchone()[0] == "الثاني"
 
 
 @pytest.fixture

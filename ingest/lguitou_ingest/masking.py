@@ -15,6 +15,7 @@ What is covered, and what is not:
   owner, goes through. Name masking is best effort and is NOT guaranteed.
 
 Prices and quantities must stay readable: they are what the model extracts.
+Product barcodes stay readable too and are never listed as a contact.
 """
 
 import re
@@ -206,6 +207,44 @@ _DATE = re.compile(
 )
 
 
+# Product barcodes are long numbers too: they must not become a "contact".
+_BARCODE_MARKER = re.compile(
+    r"(?:bar[ \-]?code|code[ \-]?(?:[aà][ \-])?barres?|"
+    r"(?<![A-Za-z])(?:ean|upc|gtin)(?:[ \-]?(?:8|12|13|14))?|"
+    r"(?:ال)?بار[ ]?كود|(?:ال)?كود[ ]?(?:ال)?بار|الرمز الشريطي)"
+    r"[ ]*[:=#\-]?[ ]*$",
+    re.IGNORECASE,
+)
+# GS1 prefixes of goods commonly sold here: Europe, Maghreb, Egypt, Turkey, Asia.
+_GS1_PREFIXES = (
+    "3", "4", "5", "611", "613", "619", "622", "69", "80", "84", "868", "869",
+    "885", "89",
+)
+
+
+def _checksum_ok(digits: str) -> bool:
+    """GS1 check digit: weights 3, 1, 3 ... from the digit before the last."""
+    total = sum(int(d) * (1 if i % 2 else 3) for i, d in enumerate(digits[-2::-1]))
+    return (total + int(digits[-1])) % 10 == 0
+
+
+def _is_barcode(shadow: str, start: int, end: int) -> bool:
+    """An unbroken barcode: announced as one, or a valid EAN-13 of a known prefix.
+
+    Never a 10 digit number, nor one written like an Algerian international one.
+    """
+    value = shadow[start:end]
+    if not re.fullmatch(r"[0-9]{8}|[0-9]{12,14}", value):
+        return False
+    if value.startswith(("00", "213")):
+        return False
+    if _BARCODE_MARKER.search(shadow[max(0, start - 30) : start]):
+        return True
+    return (
+        len(value) == 13 and value.startswith(_GS1_PREFIXES) and _checksum_ok(value)
+    )
+
+
 def _is_size_list(value: str) -> bool:
     """"06 08 10 12 14": a list of sizes or ages, not a number."""
     groups = re.findall(r"[0-9]+", value)
@@ -227,7 +266,12 @@ def _find_phones(shadow: str) -> list[tuple[int, int]]:
             thousands = bool(
                 re.match(r"0[0-9]{2}[ .]", value) and re.search(r"[0-9][ .]$", before)
             )
-            if thousands or _DATE.match(value) or _is_size_list(value):
+            if (
+                thousands
+                or _DATE.match(value)
+                or _is_size_list(value)
+                or _is_barcode(shadow, *match.span())
+            ):
                 position = match.start() + 1
                 continue
             found.append(match.span())
@@ -235,7 +279,9 @@ def _find_phones(shadow: str) -> list[tuple[int, int]]:
 
     for pattern in _OTHER_PHONES:
         for match in pattern.finditer(shadow):
-            if _MONEY_AFTER.match(shadow, match.end()):
+            if _MONEY_AFTER.match(shadow, match.end()) or _is_barcode(
+                shadow, *match.span()
+            ):
                 continue
             if _MONEY_BEFORE.search(shadow[max(0, match.start() - 15) : match.start()]):
                 if not match[0].startswith("+"):

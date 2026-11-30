@@ -164,7 +164,7 @@ def _write(
 ) -> None:
     """Replace the offers of a post. The caller holds the transaction and lock."""
     others = (*contacts.handles, *contacts.links)
-    first = None
+    offers: list[int] = []
     for number, item in enumerate(items):
         variants = {
             key: list(values)
@@ -190,16 +190,34 @@ def _write(
                 "lifetime": OFFER_LIFETIME,
             },
         ).fetchone()[0]
-        first = offer if first is None else first
+        offers.append(offer)
     conn.execute(
         "DELETE FROM offers WHERE raw_post_id = %s AND item_no >= %s",
         (post.id, len(items)),
     )
-    # Which photo shows which item is not known: they all go with the first one.
+    _link_photos(conn, post.id, offers)
+
+
+def _link_photos(conn: psycopg.Connection, post: int, offers: list[int]) -> None:
+    """Give each photo of a post to the offer it shows, when that can be told.
+
+    One offer takes every photo. An album with exactly one photo per offer is
+    taken in order. Otherwise no photo is given to any offer: a photo shown with
+    the price of another product is worse than a missing one.
+    """
     conn.execute(
         "UPDATE offer_images SET offer_id = %s WHERE raw_post_id = %s",
-        (first, post.id),
+        (offers[0] if len(offers) == 1 else None, post),
     )
+    if len(offers) < 2:
+        return
+    photos = conn.execute(
+        "SELECT id FROM offer_images WHERE raw_post_id = %s ORDER BY image_no", (post,)
+    ).fetchall()
+    if len(photos) != len(offers):
+        return
+    for (photo,), offer in zip(photos, offers, strict=True):
+        conn.execute("UPDATE offer_images SET offer_id = %s WHERE id = %s", (offer, photo))
 
 
 def _without_text(conn: psycopg.Connection, post: Post, report: Report) -> None:
