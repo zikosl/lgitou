@@ -9,6 +9,9 @@ The queue is raw_posts.status = 'pending', read by one worker.
 * Text: read by a model. Only the masked text is sent: contacts are read here.
   With LEGAL_GATE=on (docs/decisions/0005; off by default, 0007), only posts
   published after the channel owner's written agreement are read, others wait.
+* Text without a model key: read by local rules (lguitou_ingest.rules). Nothing
+  leaves the machine, so the gate does not apply. "--reread" reads those posts
+  again, once a key is set or the rules changed.
 
 Spending stops before LLM_BUDGET_USD is passed. Only counts are printed.
 """
@@ -25,7 +28,7 @@ from decimal import Decimal, InvalidOperation
 import psycopg
 
 from lguitou_ingest import answer as answers
-from lguitou_ingest import llm
+from lguitou_ingest import llm, rules
 from lguitou_ingest.masking import Contacts, has_readable_mobile, mask_for_llm
 
 LOCK_KEY = 4_917_302_208_447_211_090
@@ -41,6 +44,8 @@ BUDGET_VARIABLE = "LLM_BUDGET_USD"
 class Report:
     # Posts read by the model and turned into offers.
     extracted: int = 0
+    # Posts read by local rules and turned into offers.
+    by_rules: int = 0
     photo_only: int = 0
     skipped: int = 0
     failed: int = 0
@@ -60,7 +65,8 @@ class Report:
 
     def summary(self) -> str:
         text = (
-            f"extracted={self.extracted} photo_only={self.photo_only} "
+            f"extracted={self.extracted} by_rules={self.by_rules} "
+            f"photo_only={self.photo_only} "
             f"skipped={self.skipped} failed={self.failed} waiting={self.waiting} "
             f"changed={self.changed} offers={self.offers} "
             f"rejected_prices={self.rejected_prices} "
@@ -343,6 +349,37 @@ def _with_text(
     report.rejected_quantities += result.rejected_quantities
 
 
+def _with_rules(conn: psycopg.Connection, post: Post, report: Report) -> None:
+    masked = mask_for_llm(post.body[:MAX_INPUT_CHARS])
+    result = rules.read_post(masked.text, has_photos=post.has_photos)
+    with conn.transaction():
+        if _still(conn, post) is None:
+            report.changed += 1
+            return
+        _write(conn, post, result.items, masked.contacts, rules.NAME)
+        _mark(conn, post.id, "processed" if result.items else "skipped")
+    if result.items:
+        report.by_rules += 1
+        report.offers += len(result.items)
+    else:
+        report.skipped += 1
+
+
+def requeue_rules(conn: psycopg.Connection) -> int:
+    """Put the posts read by local rules back in the queue. Their offers stay.
+
+    Posts a model has read are left alone: reading them again costs money.
+    """
+    return conn.execute(
+        "UPDATE raw_posts p SET status = 'pending', processed_at = NULL "
+        "WHERE p.status IN ('processed', 'skipped') AND p.body ~ '\\S' "
+        "AND (EXISTS (SELECT 1 FROM offers o WHERE o.raw_post_id = p.id "
+        "AND o.extractor = %s) OR (p.status = 'skipped' AND NOT EXISTS "
+        "(SELECT 1 FROM llm_usage u WHERE u.raw_post_id = p.id)))",
+        (rules.NAME,),
+    ).rowcount
+
+
 def process_pending(
     conn: psycopg.Connection,
     client: llm.LLMClient | None = None,
@@ -350,10 +387,12 @@ def process_pending(
     budget_usd: Decimal = Decimal(0),
     limit: int | None = None,
     gate: bool = False,
+    use_rules: bool = False,
 ) -> Report:
     """Treat pending posts. ``conn`` autocommits. ``limit`` caps model calls.
 
     ``gate``: send only what a written agreement covers (LEGAL_GATE).
+    ``use_rules``: without a client, read text posts with local rules.
     """
     report = Report()
     categories = [
@@ -370,6 +409,8 @@ def process_pending(
         for post in (Post(*row) for row in rows):
             if not post.body.strip():
                 _without_text(conn, post, report)
+            elif client is None and use_rules:
+                _with_rules(conn, post, report)
             elif (
                 client is None
                 or not post.agreed
@@ -394,6 +435,10 @@ def _budget(environ) -> Decimal:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m lguitou_ingest.extract")
     parser.add_argument("--limit", type=int, help="most model calls in this run")
+    parser.add_argument(
+        "--reread", action="store_true",
+        help="read again the posts that local rules have read",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -412,14 +457,17 @@ def main(argv: list[str] | None = None) -> int:
             ).fetchone()[0]:
                 print("extract: another run is in progress", file=sys.stderr)
                 return 1
+            if args.reread:
+                print(f"extract: {requeue_rules(conn)} post(s) to read again")
             report = process_pending(
-                conn, client, budget_usd=budget, limit=args.limit, gate=gate
+                conn, client, budget_usd=budget, limit=args.limit, gate=gate,
+                use_rules=client is None,
             )
     except (ImportError, psycopg.Error, OSError, RuntimeError, ValueError) as error:
         print(f"extract: {type(error).__name__}: {error}", file=sys.stderr)
         return 1
     if client is None:
-        print(f"extract: no {KEY_VARIABLE}, text posts wait")
+        print(f"extract: no {KEY_VARIABLE}, text posts read by local rules")
     print(f"extract: {report.summary()}")
     return 1 if report.failed or report.stopped else 0
 

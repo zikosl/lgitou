@@ -611,8 +611,64 @@ def test_the_command_without_key_prints_counts_only(command, capsys):
 
     assert extract.main([]) == 0
     output = capsys.readouterr().out
-    assert "photo_only=1" in output and "waiting=1" in output
+    assert "photo_only=1" in output and "by_rules=1" in output
+    assert "waiting=0" in output
     assert "حذاء" not in output and "synthetic_seller" not in output
+
+
+def test_local_rules_make_an_offer_without_any_model(rows):
+    post = rows.post(channel=rows.channel(consent_days_ago=None), photos=2)
+
+    report = process_pending(rows.conn, None, use_rules=True)
+
+    assert (report.by_rules, report.offers, report.calls) == (1, 1, 0)
+    assert rows.status(post) == "processed"
+    assert rows.offers(
+        post, "title, price_dzd, min_qty, contact_phone, contact_handle, extractor"
+    ) == [
+        (
+            "حذاء رياضي", Decimal("1200.00"), 6, "+213550123456", "@synthetic_seller",
+            "rules-1",
+        )
+    ]
+    assert rows.links(post) == [(0,), (0,)]
+    assert extract.spent_usd(rows.conn) == 0
+
+
+def test_local_rules_skip_a_greeting_without_photo(rows):
+    post = rows.post("صباح الخير")
+
+    assert process_pending(rows.conn, None, use_rules=True).skipped == 1
+    assert rows.status(post) == "skipped" and rows.offers(post) == []
+
+
+def test_a_model_is_preferred_to_the_rules(rows):
+    rows.post()
+    model = FakeModel([SHOE])
+
+    report = process_pending(
+        rows.conn, model, budget_usd=BUDGET, use_rules=True
+    )
+
+    assert (report.extracted, report.by_rules, len(model.sent)) == (1, 0, 1)
+
+
+def test_posts_read_by_rules_can_be_read_again_by_a_model(rows):
+    by_rules = rows.post(photos=1)
+    greeting = rows.post("صباح الخير")
+    process_pending(rows.conn, None, use_rules=True)
+    first = rows.offers(by_rules, "id")
+    by_model = rows.post()
+    process_pending(rows.conn, FakeModel([SHOE]), budget_usd=BUDGET)
+
+    assert extract.requeue_rules(rows.conn) == 2
+    assert [rows.status(p) for p in (by_rules, greeting, by_model)] == [
+        "pending", "pending", "processed",
+    ]
+    process_pending(rows.conn, FakeModel([SHOE]), budget_usd=BUDGET)
+
+    assert rows.offers(by_rules, "id") == first
+    assert rows.offers(by_rules, "extractor") == [(llm.MODEL,)]
 
 
 @pytest.mark.parametrize("budget", [None, "", "0", "-1", "abc", "NaN", "Infinity"])
