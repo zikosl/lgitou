@@ -15,6 +15,19 @@ from decimal import Decimal
 from lguitou_ingest.masking import plain_form
 
 PRICE_UNITS = ("piece", "dozen", "carton", "pack", "kg", "meter", "other")
+# How a post writes each unit, on masking.plain_form() (every alef is "ا").
+# The order matters: the first unit found wins.
+UNIT_WORDS = (
+    ("dozen", r"دزين(?:ة|ه|ات)|دوزين(?:ة|ه|ات)|دوزان|douzaines?|dozens?"),
+    ("carton", r"كرطون(?:ة|ه|ات)?|كرتون(?:ة|ه|ات)?|كراط[يو]?ن|cartons?"),
+    ("pack", r"(?<![ء-ي])باك(?:ي|يات)?(?![ء-ي])|(?<![a-z])(?:packs?|paquets?)(?![a-z])"),
+    ("kg", r"كيلو|(?<![a-z])kgs?(?![a-z])"),
+    ("meter", r"للمتر|المتر|امتار|(?<![a-z])m[eè]tres?(?![a-z])"),
+    (
+        "piece",
+        r"حبة|حبه|حبات|قطعة|قطعه|قطع|(?<![a-z])(?:pi[eè]ces?|pcs|unit[eé]s?)(?![a-z])",
+    ),
+)
 MAX_ITEMS = 20
 MAX_TITLE = 200
 MAX_VARIANT = 40
@@ -39,11 +52,16 @@ Copy only what is written. Use null whenever the post does not say it.
 - title: short product name, in the language and wording of the post, without \
 price, quantity or contact.
 - price_dzd: the price in Algerian dinars, only when written in digits with a \
-dinar meaning (دج, DA, DZD, or next to a price word). Prices given in "الف", \
-"مليون" or centimes are ambiguous: use null. Never compute, convert or estimate.
+dinar meaning (دج, DA, DZD, or next to a price word). In Algeria a price in \
+"الف", "alf" or "mille" counts thousands of centimes: "120 الف" and "120 alf" \
+are 1200 dinars, "45 الف" is 450. Only "15 الف دج" (thousands followed by the \
+dinar) is 15000. Prices in "مليون" or "سنتيم" alone: use null. Apart from this \
+rule, never compute, convert or estimate.
 - price_unit: what one price buys. null when the post does not say.
 - units_per_price: number of pieces in one priced unit, only when written.
 - min_qty: smallest quantity that can be ordered, only when written.
+- min_qty_unit: what min_qty counts (pieces, cartons ...), only when the unit is \
+written next to it.
 - wilaya_code: official number of the wilaya where the seller is, only when the \
 post names it.
 - category: the closest category, null when unsure.
@@ -66,6 +84,8 @@ class Item:
     category: str | None = None
     colors: tuple[str, ...] = ()
     sizes: tuple[str, ...] = ()
+    # What min_qty counts, one of PRICE_UNITS. None without a quantity.
+    min_qty_unit: str | None = None
 
 
 @dataclass(frozen=True)
@@ -92,6 +112,7 @@ def schema(categories: Sequence[str]) -> dict:
         "price_unit": choice(PRICE_UNITS),
         "units_per_price": nullable("integer"),
         "min_qty": nullable("integer"),
+        "min_qty_unit": choice(PRICE_UNITS),
         "wilaya_code": nullable("integer"),
         "category": choice(categories),
         "colors": texts,
@@ -128,6 +149,12 @@ _NOT_DINARS = re.compile(
     re.IGNORECASE,
 )
 _DOZEN = re.compile(r"دزينة|دزينه|دوزينة|دوزينه|دوزان|douzaine|dozen|dozaine", re.IGNORECASE)
+# After a number: thousands. Centimes unless the dinar is named.
+_THOUSANDS = re.compile(
+    r"[ ]{0,2}(?:الف|الاف|alf|mille)(?![a-zء-ي])"
+    r"(?P<dinar>[ ]?(?:دج|د\.ج|دينار|(?:da|dzd|dinars?)(?![a-z])))?",
+    re.IGNORECASE,
+)
 
 
 def _value(written: str) -> Decimal:
@@ -138,14 +165,19 @@ def _value(written: str) -> Decimal:
 
 
 def written_numbers(text: str) -> tuple[set[Decimal], set[Decimal]]:
-    """(numbers that can be a price, every number) written in ``text``."""
+    """(amounts in dinars that can be a price, every number) written in ``text``.
+
+    "120 الف" gives the amount 1200, "15 الف دج" the amount 15000.
+    """
     plain = plain_form(text)
     amounts: set[Decimal] = set()
     every: set[Decimal] = set()
     for match in _NUMBER.finditer(plain):
         value = _value(match[0])
         every.add(value)
-        if not _NOT_DINARS.match(plain, match.end()):
+        if thousands := _THOUSANDS.match(plain, match.end()):
+            amounts.add(value * (1000 if thousands["dinar"] else 10))
+        elif not _NOT_DINARS.match(plain, match.end()):
             amounts.add(value)
     return amounts, every
 
@@ -191,7 +223,11 @@ def read_answer(answer: str, sent: str, categories: Sequence[str]) -> Extraction
 
     keys = set(schema(categories)["properties"]["items"]["items"]["properties"])
     amounts, every = written_numbers(sent)
-    dozen = bool(_DOZEN.search(plain_form(sent)))
+    plain = plain_form(sent)
+    dozen = bool(_DOZEN.search(plain))
+    units = {
+        name for name, words in UNIT_WORDS if re.search(words, plain, re.IGNORECASE)
+    }
     items: list[Item] = []
     rejected_prices = rejected_quantities = 0
 
@@ -224,6 +260,13 @@ def read_answer(answer: str, sent: str, categories: Sequence[str]) -> Extraction
                     rejected_quantities += 1
             quantities[key] = number
 
+        counted = _typed(raw, "min_qty_unit", (str,))
+        if counted is not None and counted not in PRICE_UNITS:
+            raise InvalidAnswer("unknown min_qty_unit")
+        # Kept only with a quantity, and when the post names that unit somewhere.
+        if quantities["min_qty"] is None or counted not in units:
+            counted = None
+
         wilaya = _typed(raw, "wilaya_code", (int,))
         if wilaya is not None and not 1 <= wilaya <= MAX_WILAYA:
             wilaya = None
@@ -236,6 +279,7 @@ def read_answer(answer: str, sent: str, categories: Sequence[str]) -> Extraction
                 price_unit=None if price is None else unit,
                 units_per_price=quantities["units_per_price"],
                 min_qty=quantities["min_qty"],
+                min_qty_unit=counted,
                 wilaya_code=wilaya,
                 category=category,
                 colors=_texts(raw, "colors"),

@@ -37,6 +37,19 @@ _REMOVE_EMPTY = """
     WHERE NOT EXISTS (SELECT 1 FROM offers o WHERE o.product_id = p.id)
 """
 
+# A product is named after one of its offers. When that offer left (purge, new
+# reading, removed channel), the oldest remaining title takes its place.
+_RETITLE = """
+    UPDATE products p SET updated_at = now(), title = (
+        SELECT o.title FROM offers o
+        WHERE o.product_id = p.id AND o.title IS NOT NULL
+        ORDER BY o.posted_at, o.id LIMIT 1
+    )
+    WHERE p.title IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM offers o WHERE o.product_id = p.id AND o.title = p.title
+    )
+"""
+
 # The mean of unit vectors. Cosine distance ignores the length of the result.
 _CENTROID = """
     UPDATE products p SET centroid = mean.value, updated_at = now()
@@ -112,6 +125,7 @@ def cluster_offers(
 ) -> ClusterResult:
     """Give a product to every indexed offer that has none. ``conn`` autocommits."""
     removed = conn.execute(_REMOVE_EMPTY).rowcount
+    conn.execute(_RETITLE)
 
     refreshed = 0
     for (product,) in conn.execute(_STALE).fetchall():

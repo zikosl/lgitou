@@ -122,6 +122,23 @@ def test_the_minimum_quantity(written):
 
 
 @pytest.mark.parametrize(
+    ("written", "unit"),
+    [
+        ("الأقل 6 حبات", "piece"),
+        ("أقل كمية 100 حبة", "piece"),
+        ("الأقل 2 كرطونة", "carton"),
+        ("minimum 3 cartons", "carton"),
+        ("الأقل 2 دزينة", "dozen"),
+        ("min 10 pcs", "piece"),
+        ("الأقل 6", None),
+        ("الأقل 6\nكرطونة جديدة", None),
+    ],
+)
+def test_the_unit_of_the_minimum_is_the_one_right_after_it(written, unit):
+    assert only(f"سلعة\n900 دج\n{written}").min_qty_unit == unit
+
+
+@pytest.mark.parametrize(
     ("text", "wilaya"),
     [
         ("سلعة\nمحلنا في وهران", 31),

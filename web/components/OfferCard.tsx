@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 
 import { handleContact, phoneContact, postUrl, type Contact } from "../lib/contact.ts";
-import { age, oldOffer, perPiece, price, unit } from "../lib/format.ts";
+import { age, minimum, oldOffer, perPiece, price, unit } from "../lib/format.ts";
 import type { Dictionary, Lang } from "../lib/i18n.ts";
 import type { Offer } from "../lib/types.ts";
 import { wilaya } from "../lib/wilayas.ts";
@@ -47,6 +47,7 @@ export function OfferCard({
   const source = postUrl(offer.post_url);
   const each = perPiece(lang, offer);
   const carton = offer.price_unit === "carton" && !offer.units_per_price;
+  const least = minimum(lang, offer);
   const { sizes = [], colors = [] } = offer.variants;
 
   return (
@@ -80,8 +81,8 @@ export function OfferCard({
           <p className="meta">
             {offer.min_qty !== null && (
               <span>
-                {/* The post says how many, the data does not say of what. */}
-                {text.minQty}: {offer.min_qty} ({text.minQtyUnit})
+                {/* Without a unit in the post, the seller is asked to check. */}
+                {text.minQty}: {least ?? `${offer.min_qty} (${text.minQtyUnit})`}
               </span>
             )}
             {offer.wilaya_code !== null && <span>{wilaya(lang, offer.wilaya_code)}</span>}

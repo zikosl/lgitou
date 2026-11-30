@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { errorCode } from "../lib/api.ts";
 import { handleContact, phoneContact, postUrl } from "../lib/contact.ts";
 import { MIN_SIDE, START, cut, move, resize } from "../lib/crop.ts";
-import { age, amount, foundAt, perPiece, unit } from "../lib/format.ts";
+import { age, amount, foundAt, minimum, perPiece, unit } from "../lib/format.ts";
 import { DICTIONARIES, LANGS, direction } from "../lib/i18n.ts";
 import type { Offer } from "../lib/types.ts";
 import { WILAYA_COUNT, wilaya } from "../lib/wilayas.ts";
@@ -57,6 +57,18 @@ test("units and the price of one piece", () => {
   assert.equal(perPiece("ar", offer({ price_unit: "piece", piece_price_dzd: 9 })), null);
   assert.equal(unit("en", offer({})), "");
   assert.equal(unit("ar", offer({ price_unit: "other" })), "");
+});
+
+test("the minimum quantity names its unit only when the post does", () => {
+  const least = (min_qty: number | null, min_qty_unit: Offer["min_qty_unit"]) =>
+    offer({ min_qty, min_qty_unit });
+  assert.equal(minimum("ar", least(100, "piece")), "100 حبة");
+  assert.equal(minimum("ar", least(5, "carton")), "5 كرطونات");
+  assert.equal(minimum("fr", least(1, "dozen")), "1 douzaine");
+  assert.equal(minimum("en", least(2, "pack")), "2 packs");
+  assert.equal(minimum("ar", least(6, null)), null);
+  assert.equal(minimum("ar", least(6, "other")), null);
+  assert.equal(minimum("ar", least(null, "piece")), null);
 });
 
 test("ages in Darija", () => {

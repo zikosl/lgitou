@@ -112,11 +112,12 @@ _STILL = """
 
 _UPSERT = """
     INSERT INTO offers (raw_post_id, channel_id, item_no, category_id, title,
-        price_dzd, price_unit, units_per_price, min_qty, variants, wilaya_code,
-        contact_phone, contact_handle, extractor, posted_at, expires_at)
+        price_dzd, price_unit, units_per_price, min_qty, min_qty_unit, variants,
+        wilaya_code, contact_phone, contact_handle, extractor, posted_at, expires_at)
     SELECT p.id, p.channel_id, %(item_no)s,
         (SELECT id FROM categories WHERE slug = %(category)s), %(title)s,
-        %(price)s, %(unit)s, %(units)s, %(min_qty)s, %(variants)s::jsonb,
+        %(price)s, %(unit)s, %(units)s, %(min_qty)s, %(min_qty_unit)s,
+        %(variants)s::jsonb,
         %(wilaya)s, %(phone)s, %(handle)s, %(extractor)s, p.posted_at,
         p.posted_at + %(lifetime)s
     FROM raw_posts p WHERE p.id = %(post)s
@@ -127,6 +128,7 @@ _UPSERT = """
         price_unit = excluded.price_unit,
         units_per_price = excluded.units_per_price,
         min_qty = excluded.min_qty,
+        min_qty_unit = excluded.min_qty_unit,
         variants = excluded.variants,
         wilaya_code = excluded.wilaya_code,
         contact_phone = excluded.contact_phone,
@@ -190,6 +192,7 @@ def _write(
                 "unit": item.price_unit,
                 "units": item.units_per_price,
                 "min_qty": item.min_qty,
+                "min_qty_unit": item.min_qty_unit,
                 "variants": json.dumps(variants, ensure_ascii=False),
                 "wilaya": item.wilaya_code,
                 "phone": ", ".join(contacts.phones[:MAX_PHONES]) or None,

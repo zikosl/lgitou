@@ -16,6 +16,7 @@ const offer = (id: number, values: object = {}) => ({
   units_per_price: null,
   piece_price_dzd: 1200,
   min_qty: 6,
+  min_qty_unit: null,
   variants: {},
   wilaya_code: 19,
   posted_at: "2026-11-29T10:00:00+01:00",
@@ -46,7 +47,7 @@ const RESULTS = {
         offer(1, { price_dzd: 950, piece_price_dzd: 950, variants: { sizes: ["M", "L"] } }),
         offer(2, {
           price_dzd: 12000, price_unit: "dozen", units_per_price: null,
-          piece_price_dzd: 1000, wilaya_code: 12,
+          piece_price_dzd: 1000, wilaya_code: 12, min_qty_unit: "carton",
         }),
         offer(3, { price_dzd: 30000, price_unit: "carton", piece_price_dzd: null }),
         offer(4, {
@@ -305,6 +306,7 @@ test("the number can be copied and the minimum says its unit is unsure", async (
 
   const card = page.locator(".offer").first();
   await expect(card).toContainText("الأقل: 6 (تأكد: حبة، دزينة ولا كرطونة؟)");
+  await expect(page.locator(".offer").filter({ hasText: "الأقل: 6 كرطونات" })).toHaveCount(1);
   await card.getByRole("button", { name: "انسخ النيمرو" }).click();
   await expect(card.getByRole("button", { name: "تنسخ" })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("0550000000");

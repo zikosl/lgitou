@@ -44,6 +44,7 @@ class OfferOut(BaseModel):
     units_per_price: int | None
     piece_price_dzd: float | None
     min_qty: int | None
+    min_qty_unit: str | None
     variants: dict[str, list[str]]
     wilaya_code: int | None
     posted_at: datetime
@@ -95,6 +96,7 @@ def offer_out(offer: results.Offer) -> OfferOut:
         units_per_price=offer.units_per_price,
         piece_price_dzd=None if piece is None else round(float(piece), 2),
         min_qty=offer.min_qty,
+        min_qty_unit=offer.min_qty_unit,
         variants=offer.variants,
         wilaya_code=offer.wilaya_code,
         posted_at=offer.posted_at,

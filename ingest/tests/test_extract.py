@@ -19,8 +19,8 @@ POST = f"حذاء رياضي 1200 دج، الأقل 6. للطلب {PHONE} @synth
 def item(**values):
     empty = {
         "title": None, "price_dzd": None, "price_unit": None, "units_per_price": None,
-        "min_qty": None, "wilaya_code": None, "category": None, "colors": [],
-        "sizes": [],
+        "min_qty": None, "min_qty_unit": None, "wilaya_code": None, "category": None,
+        "colors": [], "sizes": [],
     }
     return {**empty, **values}
 

@@ -69,15 +69,6 @@ _MIN_QTY = (
     re.compile(rf"{_NUMBER}[ ]?(?:حبة|حبات|قطعة|قطع|pcs|pi[eè]ces?)[ ]على الاقل", re.IGNORECASE),
 )
 
-_UNITS = (
-    ("dozen", r"دزين[ةه]|دوزين[ةه]|دوزان|douzaine|dozen"),
-    ("carton", r"كرطون[ةه]?|كرتون[ةه]?|carton"),
-    ("pack", r"(?<![ء-ي])باك(?![ء-ي])|(?<![a-z])(?:pack|paquet)(?![a-z])"),
-    ("kg", r"كيلو|(?<![a-z])kg(?![a-z])"),
-    ("meter", r"للمتر|المتر|(?<![a-z])m[eè]tre(?![a-z])"),
-    ("piece", r"حبة|للحبة|قطعة|للقطعة|(?<![a-z])(?:pi[eè]ce|pcs|unit[eé])(?![a-z])"),
-)
-
 # Market and wilaya names a seller writes to say where they are.
 _WILAYAS = (
     (5, r"باتنة|batna"), (6, r"بجاية|b[eé]ja[iï]a"), (7, r"بسكرة|biskra"),
@@ -142,13 +133,23 @@ def _prices(plain: str) -> list[tuple[int, int, Decimal]]:
     return sorted(found)
 
 
-def _min_quantity(plain: str) -> int | None:
+def _min_quantity(plain: str) -> tuple[int | None, str | None]:
+    """The minimum quantity, and the unit written right after its number."""
     for pattern in _MIN_QTY:
         if match := pattern.search(plain):
             value = answers._value(match["n"])
             if value == int(value) and 0 < value <= answers.MAX_QUANTITY:
-                return int(value)
-    return None
+                after = plain[match.end("n") :]
+                unit = next(
+                    (
+                        name
+                        for name, words in answers.UNIT_WORDS
+                        if re.match(rf"[ ]?(?:ال)?(?:{words})", after, re.IGNORECASE)
+                    ),
+                    None,
+                )
+                return int(value), unit
+    return None, None
 
 
 def _unit(plain: str) -> str | None:
@@ -157,7 +158,7 @@ def _unit(plain: str) -> str | None:
         plain = pattern.sub(" ", plain)
     # "100 حبة" counts pieces, it does not say what the price buys.
     plain = re.sub(r"[0-9]+[ ]?(?:حبة|حبات|قطعة|قطع|pcs|pi[eè]ces?)", " ", plain)
-    for unit, pattern in _UNITS:
+    for unit, pattern in answers.UNIT_WORDS:
         if re.search(pattern, plain, re.IGNORECASE):
             return unit
     return None
@@ -223,17 +224,21 @@ def read_post(text: str, *, has_photos: bool) -> answers.Extraction:
         if len(prices[n]) == 1 and _title_of(lines[n])
     ]
     if len(listed) > 1:
-        items = tuple(
-            answers.Item(
-                title=_title_of(line),
-                price_dzd=price,
-                price_unit=_unit(plain),
-                min_qty=_min_quantity(plain) or minimum,
-                wilaya_code=wilaya,
+        items = []
+        for line, plain, price in listed[: answers.MAX_ITEMS]:
+            own = _min_quantity(plain)
+            quantity, counted = own if own[0] is not None else minimum
+            items.append(
+                answers.Item(
+                    title=_title_of(line),
+                    price_dzd=price,
+                    price_unit=_unit(plain),
+                    min_qty=quantity,
+                    min_qty_unit=counted,
+                    wilaya_code=wilaya,
+                )
             )
-            for line, plain, price in listed[: answers.MAX_ITEMS]
-        )
-        return answers.Extraction(items)
+        return answers.Extraction(tuple(items))
 
     amounts = {value for line in prices for _, _, value in line}
     # Two different prices and no list: which one applies is not known.
@@ -250,7 +255,8 @@ def read_post(text: str, *, has_photos: bool) -> answers.Extraction:
                 title=title,
                 price_dzd=price,
                 price_unit=unit,
-                min_qty=minimum,
+                min_qty=minimum[0],
+                min_qty_unit=minimum[1],
                 wilaya_code=wilaya,
             ),
         )

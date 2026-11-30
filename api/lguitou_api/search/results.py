@@ -42,6 +42,8 @@ class Offer:
     price_unit: str | None
     units_per_price: int | None
     min_qty: int | None
+    # What min_qty counts, None when the post does not say.
+    min_qty_unit: str | None
     variants: dict
     wilaya_code: int | None
     contact_phone: str | None
@@ -155,7 +157,7 @@ _OFFERS = f"""
     SELECT o.id, o.product_id, o.channel_id, c.username,
         'https://t.me/' || c.username || '/' || p.tg_message_id,
         w.display_name, coalesce(w.verified, false), o.title, o.price_dzd,
-        o.price_unit, o.units_per_price, o.min_qty, o.variants,
+        o.price_unit, o.units_per_price, o.min_qty, o.min_qty_unit, o.variants,
         coalesce(o.wilaya_code, c.wilaya_code), o.contact_phone, o.contact_handle,
         o.posted_at,
         greatest(0, floor(extract(epoch FROM

@@ -47,6 +47,44 @@ export function pieces(lang: Lang, count: number): string {
   return count >= 3 && count <= 10 ? `${count} حبات` : `${count} حبة`;
 }
 
+// One and many of what a minimum quantity counts.
+const COUNTED: Record<Lang, Partial<Record<NonNullable<Offer["price_unit"]>, [string, string]>>> = {
+  ar: {
+    piece: ["حبة", "حبات"],
+    dozen: ["دزينة", "دزينات"],
+    carton: ["كرطونة", "كرطونات"],
+    pack: ["باكي", "باكيات"],
+    kg: ["كيلو", "كيلو"],
+    meter: ["مترو", "مترو"],
+  },
+  fr: {
+    piece: ["pièce", "pièces"],
+    dozen: ["douzaine", "douzaines"],
+    carton: ["carton", "cartons"],
+    pack: ["paquet", "paquets"],
+    kg: ["kg", "kg"],
+    meter: ["mètre", "mètres"],
+  },
+  en: {
+    piece: ["piece", "pieces"],
+    dozen: ["dozen", "dozens"],
+    carton: ["carton", "cartons"],
+    pack: ["pack", "packs"],
+    kg: ["kg", "kg"],
+    meter: ["metre", "metres"],
+  },
+};
+
+// "100 حبة", "5 كرطونات". Null when the post does not say what is counted.
+export function minimum(lang: Lang, offer: Offer): string | null {
+  const names = offer.min_qty_unit ? COUNTED[lang][offer.min_qty_unit] : undefined;
+  const count = offer.min_qty;
+  if (!names || count === null) return null;
+  // Arabic takes the plural from 3 to 10 only.
+  const many = lang === "ar" ? count >= 3 && count <= 10 : count > 1;
+  return `${count} ${names[many ? 1 : 0]}`;
+}
+
 // "للكرطونة (24 حبة)". Empty when the post gives no unit.
 export function unit(lang: Lang, offer: Offer): string {
   const name = offer.price_unit ? (UNITS[lang][offer.price_unit] ?? "") : "";

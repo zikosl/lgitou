@@ -157,6 +157,23 @@ def test_empty_centroids_are_recomputed_and_empty_products_removed(db, shop):
     assert shop.product_of(kept) != [None]
 
 
+def test_a_product_takes_the_title_of_a_remaining_offer(db, shop):
+    first = shop.add(vector(), days_old=3)
+    second = shop.add(vector(0.99))
+    db.execute("UPDATE offers SET title = 'ancien' WHERE id = %s", (first,))
+    db.execute("UPDATE offers SET title = 'nouveau' WHERE id = %s", (second,))
+    cluster_offers(db)
+    title = "SELECT title FROM products"
+    assert db.execute(title).fetchone()[0] == "ancien"
+    cluster_offers(db)
+    assert db.execute(title).fetchone()[0] == "ancien"
+
+    db.execute("DELETE FROM offers WHERE id = %s", (first,))
+    cluster_offers(db)
+
+    assert db.execute(title).fetchone()[0] == "nouveau"
+
+
 def test_a_withdrawn_channel_leaves_its_groups(db, shop):
     leaving = shop.channel()
     gone = shop.add(vector(), channel=leaving)

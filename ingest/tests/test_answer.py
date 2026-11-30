@@ -20,8 +20,8 @@ CATEGORIES = ["clothing", "home-kitchen"]
 def item(**values):
     empty = {
         "title": None, "price_dzd": None, "price_unit": None, "units_per_price": None,
-        "min_qty": None, "wilaya_code": None, "category": None, "colors": [],
-        "sizes": [],
+        "min_qty": None, "min_qty_unit": None, "wilaya_code": None, "category": None,
+        "colors": [], "sizes": [],
     }
     return {**empty, **values}
 
@@ -74,7 +74,7 @@ def test_a_price_written_in_the_post_is_kept(sent, price):
         ("السعر في الخاص", 450),
         ("prix 450 da", 400),
         ("2 cartons à 450 da", 900),  # computed
-        ("السعر 12 الف", 12),  # centimes or thousands: ambiguous
+        ("السعر 12 الف", 12),  # thousands of centimes: 120 dinars, never 12
         ("السعر 12 ألف", 12000),
         ("ثمن 2 مليون", 2),
         ("prix 3 millions", 3),
@@ -91,6 +91,68 @@ def test_a_price_that_is_not_written_becomes_empty(sent, invented):
     assert result.items[0].price_dzd is None
     assert result.items[0].price_unit is None
     assert result.rejected_prices == 1
+
+
+@pytest.mark.parametrize(
+    ("sent", "price"),
+    [
+        ("السعر 120 الف", 1200),
+        ("120 alf", 1200),
+        ("prix 120 mille", 1200),
+        ("45 الف", 450),
+        ("45 alf la pièce", 450),
+        ("٤٥ ألف", 450),
+        ("105الاف", 1050),
+        ("245 آلاف", 2450),
+        ("15 الف دج", 15000),
+        ("15 mille da", 15000),
+        ("120 الف سنتيم", 1200),
+    ],
+)
+def test_thousands_count_centimes_unless_the_dinar_is_named(sent, price):
+    assert read(sent, item(price_dzd=price)).items[0].price_dzd == Decimal(price)
+
+
+@pytest.mark.parametrize(
+    ("sent", "invented"),
+    [
+        ("120 alf", 120),
+        ("120 alf", 120000),
+        ("45 الف", 45),
+        ("45 الف", 4500),
+        ("15 الف دج", 150),
+        ("120 مليون", 1200),
+        ("120 سنتيم", 1200),
+        ("120 الفين", 1200),
+    ],
+)
+def test_a_wrong_reading_of_thousands_is_rejected(sent, invented):
+    result = read(sent, item(price_dzd=invented))
+
+    assert result.items[0].price_dzd is None and result.rejected_prices == 1
+
+
+@pytest.mark.parametrize(
+    ("sent", "said", "kept"),
+    [
+        ("الأقل 12 حبة", "piece", "piece"),
+        ("الأقل 12 كرطونة", "carton", "carton"),
+        ("minimum 12 cartons", "carton", "carton"),
+        ("الأقل 12", "piece", None),  # no unit written
+        ("الأقل 12 حبة", "carton", None),  # not the unit of the post
+        ("الأقل 12 حبة", None, None),
+    ],
+)
+def test_the_unit_of_the_minimum_must_be_written(sent, said, kept):
+    result = read(sent, item(min_qty=12, min_qty_unit=said))
+
+    assert (result.items[0].min_qty, result.items[0].min_qty_unit) == (12, kept)
+
+
+def test_a_unit_without_a_quantity_is_dropped():
+    result = read("12 حبة", item(min_qty=99, min_qty_unit="piece"))
+
+    assert result.items[0].min_qty_unit is None
 
 
 @pytest.mark.parametrize("price", [0, -5, 10**9])

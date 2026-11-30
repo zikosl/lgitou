@@ -18,6 +18,8 @@ export interface Offer {
   units_per_price: number | null;
   piece_price_dzd: number | null;
   min_qty: number | null;
+  // What min_qty counts, null when the post does not say.
+  min_qty_unit: PriceUnit | null;
   variants: { colors?: string[]; sizes?: string[] };
   wilaya_code: number | null;
   posted_at: string;
