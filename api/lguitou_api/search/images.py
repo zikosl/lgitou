@@ -29,6 +29,10 @@ class ImageError(ValueError):
     """The bytes are not a photo we accept, or the crop box is invalid."""
 
 
+class CropError(ImageError):
+    """The photo is fine, the crop box is not."""
+
+
 @dataclass(frozen=True)
 class CropBox:
     """Part of the photo to search, as fractions of the upright picture.
@@ -45,7 +49,7 @@ class CropBox:
     def __post_init__(self) -> None:
         values = (self.left, self.top, self.width, self.height)
         if not all(math.isfinite(value) for value in values):
-            raise ImageError("crop box values must be finite numbers")
+            raise CropError("crop box values must be finite numbers")
         # A small tolerance absorbs the rounding of the client.
         if (
             self.left < 0
@@ -55,7 +59,7 @@ class CropBox:
             or self.left + self.width > 1.001
             or self.top + self.height > 1.001
         ):
-            raise ImageError(f"crop box outside the picture: {values}")
+            raise CropError(f"crop box outside the picture: {values}")
 
 
 def load_image(
@@ -130,7 +134,7 @@ def _crop(image: "Image.Image", crop: CropBox) -> "Image.Image":
     right = min(width, round((crop.left + crop.width) * width))
     bottom = min(height, round((crop.top + crop.height) * height))
     if right - left < MIN_CROP_SIDE or bottom - top < MIN_CROP_SIDE:
-        raise ImageError(f"crop smaller than {MIN_CROP_SIDE} pixels")
+        raise CropError(f"crop smaller than {MIN_CROP_SIDE} pixels")
     return image.crop((left, top, right, bottom))
 
 

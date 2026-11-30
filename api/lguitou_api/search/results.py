@@ -230,6 +230,39 @@ def _grouped(offers: Sequence[Offer]) -> dict[tuple, list[Offer]]:
     return groups
 
 
+def offer_page(
+    conn: psycopg.Connection, offer_id: int
+) -> tuple[Offer, tuple[Offer, ...]] | None:
+    """One visible offer and the other offers of its product, cheapest first."""
+    found = fetch_offers(conn, offers=[offer_id])
+    if not found:
+        return None
+    offer = found[0]
+    if offer.product_id is None:
+        return offer, ()
+    members = _listed("product", fetch_offers(conn, products=[offer.product_id]))
+    others = [other for other in members if other.id != offer.id]
+    # Same rule as a search: old offers only when there is nothing newer.
+    if any(not other.old for other in others):
+        others = [other for other in others if not other.old]
+    return offer, tuple(others)
+
+
+def image_is_visible(conn: psycopg.Connection, storage_key: str) -> bool:
+    """True when this photo belongs to an offer a user may see."""
+    return conn.execute(
+        f"""
+        SELECT EXISTS (
+            SELECT 1 FROM offer_images i
+            JOIN offers o ON o.id = i.offer_id
+            JOIN channels c ON c.id = o.channel_id
+            WHERE i.storage_key = %(key)s AND {_VISIBLE}
+        )
+        """,
+        {**_visible_values(), "key": storage_key},
+    ).fetchone()[0]
+
+
 def _listed(kind: str, offers: Sequence[Offer]) -> tuple[Offer, ...]:
     if kind == "product" and settings.LATEST_PUBLICATION_PER_CHANNEL:
         offers = latest_per_channel(offers)

@@ -22,7 +22,7 @@ from lguitou_api.search.images import ImageError, load_image, phash_bits
 from lguitou_api.search.vectors import to_pgvector
 
 # The collector's storage keys: <channel>/<2 hex>/<sha256>.<type>
-_KEY = re.compile(r"[0-9]+/[0-9a-f]{2}/[0-9a-f]{64}\.(?:jpg|png|webp)")
+STORAGE_KEY = re.compile(r"[0-9]+/[0-9a-f]{2}/[0-9a-f]{64}\.(?:jpg|png|webp)")
 
 
 @dataclass(frozen=True)
@@ -34,7 +34,7 @@ class IndexResult:
 
 def local_reader(root: Path) -> Callable[[str], bytes]:
     def read(key: str) -> bytes:
-        if not _KEY.fullmatch(key):
+        if not STORAGE_KEY.fullmatch(key):
             raise ValueError(f"invalid storage key: {key!r}")
         return Path(root, *key.split("/")).read_bytes()
 

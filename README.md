@@ -155,3 +155,8 @@ Qa3ida (docs/decisions/0005): ta post wela taswira 7a9i9iya ma tro7 l model (7at
 4. Njem3ou offres ta3 nafs l produit (mba3d l'index): `.venv\Scripts\python.exe -m lguitou_api.search.cluster`. Seuils f `api/lguitou_api/search/settings.py` ma t3ayrouch.
 
 Taswira li yeb3atha l client bach ya9leb ma tetkhzench.
+
+API (ghir f l machine, ma zal ma kach compte wla quota: ma tetnecherch):
+
+- `POST /search/photo?left=&top=&width=&height=`: body = fichier taswira nichan (machi multipart). Crop b fractions (0..1).
+- `GET /offers/{id}` · `GET /images/{key}` · docs: http://127.0.0.1:8000/docs
