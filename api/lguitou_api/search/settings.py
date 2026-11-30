@@ -78,6 +78,19 @@ HNSW_MAX_SCAN_TUPLES = 40_000
 
 # CLIP zero-shot category: minimum probability to call the category known.
 CATEGORY_MIN_PROBABILITY = 0.5
+# One sentence per category slug of db/seed.py. 'other' catches the rest.
+CATEGORY_PROMPTS = {
+    "clothing": "a product photo of clothes or shoes",
+    "home-kitchen": "a product photo of a home or kitchen item",
+    "phone-accessories": "a product photo of a mobile phone accessory",
+    "beauty": "a product photo of a cosmetic or beauty item",
+    "kids": "a product photo of a toy or an item for children",
+    "other": "a picture of something else",
+}
+# Offers listed when only the category is known (tier 4).
+CATEGORY_OFFERS = 20
+# Pieces in a priced dozen. Other units count only when the post gives a number.
+DOZEN = 12
 
 DEFAULT_THRESHOLDS = Thresholds()
 DEFAULT_TEXT_TUNING = TextTuning()

@@ -176,3 +176,11 @@ def test_the_real_architecture_gives_unit_vectors():
     assert all(len(vector) == 512 for vector in together)
     assert sum(value * value for value in together[0]) == pytest.approx(1.0)
     assert together[17] == pytest.approx(alone, abs=1e-5)
+
+    texts = ClipEmbedder(
+        model, preprocess, open_clip.get_tokenizer(DEFAULT_MODEL)
+    ).embed_texts(["a product photo", "something else"])
+    assert [len(vector) for vector in texts] == [512, 512]
+    assert sum(value * value for value in texts[0]) == pytest.approx(1.0)
+    with pytest.raises(EmbedderUnavailable, match="tokenizer"):
+        embedder.embed_texts(["x"])

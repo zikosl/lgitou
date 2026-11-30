@@ -152,4 +152,6 @@ Qa3ida (docs/decisions/0005): ta post wela taswira 7a9i9iya ma tro7 l model (7at
    .venv\Scripts\python.exe -m lguitou_api.search.index
    ```
 
+4. Njem3ou offres ta3 nafs l produit (mba3d l'index): `.venv\Scripts\python.exe -m lguitou_api.search.cluster`. Seuils f `api/lguitou_api/search/settings.py` ma t3ayrouch.
+
 Taswira li yeb3atha l client bach ya9leb ma tetkhzench.

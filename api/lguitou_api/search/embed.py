@@ -31,9 +31,20 @@ class Embedder(Protocol):
 class ClipEmbedder:
     """An OpenCLIP model that is already loaded."""
 
-    def __init__(self, model, preprocess: Callable):
+    def __init__(self, model, preprocess: Callable, tokenize: Callable | None = None):
         self._model = model.eval()
         self._preprocess = preprocess
+        self._tokenize = tokenize
+
+    def embed_texts(self, texts: Sequence[str]) -> list[list[float]]:
+        """Unit vectors of short English sentences (categories)."""
+        import torch
+
+        if self._tokenize is None:
+            raise EmbedderUnavailable("this embedder was loaded without a tokenizer")
+        with torch.inference_mode():
+            output = self._model.encode_text(self._tokenize(list(texts)))
+        return [normalize_l2(row) for row in output.tolist()]
 
     def embed(self, images: "Sequence[Image.Image]") -> list[list[float]]:
         import torch
@@ -85,4 +96,5 @@ def load_clip(environ=os.environ) -> ClipEmbedder:
     model, _, preprocess = open_clip.create_model_and_transforms(
         model_name, pretrained=str(weights), device="cpu", weights_only=True
     )
-    return ClipEmbedder(model, preprocess)
+    # The tokenizer vocabulary ships with the open_clip package: no download.
+    return ClipEmbedder(model, preprocess, open_clip.get_tokenizer(model_name))
