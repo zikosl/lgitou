@@ -13,6 +13,7 @@ npx playwright install chromium   # marra wahda
 npm run e2e          # ecrans 360x740, API mockee; screenshots f test-results/screens
 ```
 
+- Test API + web m3a ba3d bla mock (mba3d `npm run build`, men la racine): `python -S scripts/smoke.py`.
 - `/api/*` yetba3at l FastAPI (`API_URL`, par défaut `http://127.0.0.1:8000`).
 - Textes kamlin f `lib/i18n.ts` (Darija, français, english).
 - Next.js yeb3at télémétrie anonyme. Bach tfermiha: `npx next telemetry disable`.
