@@ -160,6 +160,36 @@ def test_a_second_run_only_retries_what_failed(db, catalog):
     assert _indexed(db) == {good} and missing != broken
 
 
+def test_a_photo_that_fails_three_times_is_left_alone(db, catalog):
+    post = catalog.post(catalog.channel())
+    catalog.photo(post, b"not a picture")
+    read, keys = _recording(catalog)
+
+    runs = [index_images(db, read, FakeEmbedder()) for _ in range(5)]
+
+    assert [(r.failed, r.given_up) for r in runs] == [
+        (1, 0), (1, 0), (1, 1), (0, 0), (0, 0),
+    ]
+    assert len(keys) == index.MAX_ATTEMPTS
+
+
+def test_a_new_file_is_tried_again(db, catalog):
+    post = catalog.post(catalog.channel())
+    image = catalog.photo(post, b"not a picture")
+    for _ in range(index.MAX_ATTEMPTS):
+        index_images(db, catalog.read, FakeEmbedder())
+    data = encoded(picture(1))
+    key = "1/aa/" + "a" * 64 + ".png"
+    catalog.files[key] = data
+    db.execute(
+        "UPDATE offer_images SET storage_key = %s, content_sha256 = %s WHERE id = %s",
+        (key, "a" * 64, image),
+    )
+
+    assert index_images(db, catalog.read, FakeEmbedder()).indexed == 1
+    assert db.execute("SELECT embed_attempts FROM offer_images").fetchone()[0] == 0
+
+
 def test_limit_counts_failures_too(db, catalog):
     channel = catalog.channel()
     post = catalog.post(channel)

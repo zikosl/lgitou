@@ -26,11 +26,17 @@ from lguitou_api.search.vectors import to_pgvector
 STORAGE_KEY = re.compile(r"[0-9]+/[0-9a-f]{2}/[0-9a-f]{64}\.(?:jpg|png|webp)")
 
 
+# Runs that may fail on one photo before it is left alone.
+MAX_ATTEMPTS = 3
+
+
 @dataclass(frozen=True)
 class IndexResult:
     indexed: int = 0
-    # Missing or unreadable file: tried again on the next run.
+    # Missing or unreadable file: tried again, up to MAX_ATTEMPTS runs.
     failed: int = 0
+    # Of those, the photos that will not be tried again.
+    given_up: int = 0
 
 
 def local_reader(root: Path) -> Callable[[str], bytes]:
@@ -54,9 +60,17 @@ _PENDING = f"""
     JOIN raw_posts p ON p.id = i.raw_post_id
     JOIN channels c ON c.id = p.channel_id
     WHERE i.id > %(after)s AND i.storage_key IS NOT NULL AND i.clip_emb IS NULL
+        AND i.embed_attempts < %(max_attempts)s
         AND {_ALLOWED}
     ORDER BY i.id
     LIMIT %(batch)s
+"""
+
+# Not counted against a file that replaced the one that failed.
+_FAILED = """
+    UPDATE offer_images SET embed_attempts = embed_attempts + 1
+    WHERE id = %(id)s AND content_sha256 IS NOT DISTINCT FROM %(sha)s
+    RETURNING embed_attempts
 """
 
 # Checked again while writing: the photo may have been replaced, or the agreement
@@ -87,10 +101,13 @@ def index_images(
         "statuses": list(settings.VISIBLE_CHANNEL_STATUSES),
         "max_age": settings.MAX_AGE_DAYS,
     }
-    indexed = failed = after = 0
+    indexed = failed = given_up = after = 0
     while limit is None or indexed + failed < limit:
         batch = BATCH_SIZE if limit is None else min(BATCH_SIZE, limit - indexed - failed)
-        rows = conn.execute(_PENDING, {**allowed, "after": after, "batch": batch}).fetchall()
+        rows = conn.execute(
+            _PENDING,
+            {**allowed, "after": after, "batch": batch, "max_attempts": MAX_ATTEMPTS},
+        ).fetchall()
         if not rows:
             break
         after = rows[-1][0]
@@ -100,6 +117,8 @@ def index_images(
                 loaded.append((image_id, sha, load_image(read(key))))
             except (OSError, ImageError, ValueError):
                 failed += 1
+                row = conn.execute(_FAILED, {"id": image_id, "sha": sha}).fetchone()
+                given_up += row is not None and row[0] >= MAX_ATTEMPTS
         if not loaded:
             continue
         vectors = embedder.embed([image for _, _, image in loaded])
@@ -115,7 +134,7 @@ def index_images(
                 },
             )
             indexed += cursor.rowcount
-    return IndexResult(indexed, failed)
+    return IndexResult(indexed, failed, given_up)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -134,7 +153,10 @@ def main(argv: list[str] | None = None) -> int:
         result = index_images(
             conn, local_reader(args.images_dir), embedder, limit=args.limit, gate=gate
         )
-    print(f"index: {result.indexed} photo(s) indexed, {result.failed} failed")
+    print(
+        f"index: {result.indexed} photo(s) indexed, {result.failed} failed, "
+        f"{result.given_up} given up"
+    )
     return 1 if result.failed else 0
 
 
