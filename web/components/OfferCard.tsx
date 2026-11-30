@@ -112,30 +112,29 @@ export function OfferCard({
       <div className="actions">
         {contacts.map((contact) =>
           contact.href ? (
-            <a
-              key={contact.href}
-              className={`contact ${contact.kind}`}
-              href={contact.href}
-              {...(contact.kind === "call" ? {} : external)}
-            >
-              <span>{label(text, contact)}</span>
-            </a>
+            <Fragment key={contact.href}>
+              <a
+                className={`contact ${contact.kind}`}
+                href={contact.href}
+                {...(contact.kind === "call" ? {} : external)}
+              >
+                <span>{label(text, contact)}</span>
+              </a>
+              {/* Right after its own number, when there are several. */}
+              {contact.kind === "call" && (
+                <CopyButton
+                  value={contact.label.replace(/\s/g, "")}
+                  label={text.copy}
+                  done={text.copied}
+                />
+              )}
+            </Fragment>
           ) : (
             <span key={contact.label} className="contact plain">
               <bdi>{contact.label}</bdi>
             </span>
           ),
         )}
-        {contacts
-          .filter((contact) => contact.kind === "call")
-          .map((contact) => (
-            <CopyButton
-              key={contact.label}
-              value={contact.label.replace(/\s/g, "")}
-              label={text.copy}
-              done={text.copied}
-            />
-          ))}
         {contacts.length === 0 && <span className="hint">{text.noContact}</span>}
         {source && (
           <a className="source" href={source} {...external}>

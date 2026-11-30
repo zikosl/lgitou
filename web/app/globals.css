@@ -272,7 +272,8 @@ button {
   gap: 12px;
 }
 
-.row img,
+/* The thumbnail only: the enlarged photo sits in the same row. */
+.zoom img,
 .no-photo {
   flex: none;
   width: 96px;

@@ -14,3 +14,9 @@ Nafs package-v1, b had t-taghyirat. Screenshots jdad f `web/test-results/screens
 | 7 | Minor | Backlog: ma kach l'nimero ta3 contact (WhatsApp Business ma zal ma tkhla9ch); lazem qbel beta |
 
 Preuves: e2e 14 pass (copie nimero, zoom + retour, 3awed qass).
+
+## Round 3
+| # | Niveau | Wech tbeddel |
+|---|---|---|
+| 4 | Major | CSS ta3 miniature wella 3la `.zoom img` bark; zoom-ar.png jdida: taswira kbira. Test e2e daba ychouf l3ard w toul |
+| jdid | Minor | «تأكد: حبة، دزينة ولا كرطونة؟» · zr «انسخ» yji mba3d l numéro dyalou nichan |

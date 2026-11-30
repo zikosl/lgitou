@@ -304,7 +304,7 @@ test("the number can be copied and the minimum says its unit is unsure", async (
   await page.keyboard.press("Enter");
 
   const card = page.locator(".offer").first();
-  await expect(card).toContainText("الأقل: 6 (تأكد: حبة ولا كرطونة؟)");
+  await expect(card).toContainText("الأقل: 6 (تأكد: حبة، دزينة ولا كرطونة؟)");
   await card.getByRole("button", { name: "انسخ النيمرو" }).click();
   await expect(card.getByRole("button", { name: "تنسخ" })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("0550000000");
@@ -319,7 +319,10 @@ test("a tap enlarges the offer photo and back returns to the results", async ({ 
   await page.getByRole("button", { name: /كبّر التصويرة/ }).first().click();
   const viewer = page.getByRole("dialog");
   await expect(viewer).toBeVisible();
-  expect((await viewer.locator("img").boundingBox())!.width).toBeGreaterThan(300);
+  const large = (await viewer.locator("img").boundingBox())!;
+  // The synthetic photo is square: both sides must grow, not only the width.
+  expect(large.width).toBeGreaterThan(300);
+  expect(large.height).toBeGreaterThan(300);
   await page.screenshot({ path: `${SCREENS}/zoom-ar.png` });
 
   await page.goBack();
