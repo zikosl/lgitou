@@ -52,3 +52,17 @@ STOP 0006-3 · Mounir: es2el mwaline 5 qanawat; envoi ta3 texte w imda ghir mba3
 STOP 0006-4 · Mounir: tests Python: lanci b yedek (README) wela zid regle permission l .venv f runner
 STOP 0006-5..9 · Mounir: regles eval + 20 dev b accord · OK poids CLIP · W1-4 browser mba3d accord · API key la daba · 30 JSON + 200 test mba3d index
 2026-11-30 06:44 · BLOCKED · 14 · ma bqat 7atta khdma masmou7a bla Mounir (0006) · jerrebt: 0006 T1-T5 kamlin, pytest .venv mablouk b permission · ykhssni: STOP 0006-1, 2, 3, 4
+RESUME 0007: owner levee tous blocages juridiques (voir docs/decisions/0007-no-legal-track.md)
+RESUME 0007: BLOCKED 0006 = ANNULE, ne pas s'arreter dessus
+RESUME 0007: LEGAL_GATE=off, data/ autorise, collecte t.me/s autorisee
+RESUME 0007: reprendre queue.md section 0007 puis le reste de la file
+RESUME 0007: STOP seulement bug dur / cle API bloquante / meme erreur 2x
+2026-11-30 22:46 · R1-R2 · done · LEGAL_GATE=off b defaut (B1 m3ah) · barcode machi tel · album: offre wa7da tedi kol tsawer, bzaf offres = taswira ghir ila l 3adad yetmatchi · retrait yekhbi kol offres (migration 0009)
+2026-11-30 22:46 · R3-R4 · done · 5 qanawat t.me/s (2-4 pages l qanat, backfill mazal), rules.py bla key, --reread · poids CLIP laion2b (revision 1a25a446, sha256 ac4f8c4b, MIT) f data/models, .env zid fih LEGAL_GATE + CLIP_* · verify_search: 292 offre, smiya 15/15, taswira mbeddla 58/60 f top 5, p95 0.19 s local (machi Gate 1) · smoke web+API OK
+2026-11-30 22:46 · R5, G1-G6 · done · package-final nqi · migrations 0010-0013 · purge b lots, storage local/R2 (R2 ghir client mzawar, boto3 ma tinstallach) · 1 retry 5xx · alf=centimes, min_qty_unit · embed_server 127.0.0.1 + halfvec · docs/review/stats-verify.md: 88% prix b alf, ~22% prix f taswira bark
+2026-11-30 22:46 · tests · pytest 912 pass 0 fail (REQUIRE_DB=1) · web 16 unit + 14 e2e pass, typecheck, build · make ma kaynch; pytest kamel f process wa7ed y7bes bla message w Docker restarta (RAM 7.4 GB): lanci b groupes: py -3.12 -S scripts/venv_run.py --require-db pytest -q <fichiers>
+2026-11-30 22:46 · R6 · [~] · 04 w 08 [x] · yeb9aw [~]: 07 (API key), 09 (bge-m3 yet2ajel 0005), 10 (seuils: 20 taswira dev), 11-12 (/today yet2ajel 0005, tel 7a9i9i), 13 (200 taswira + labels.csv), W1-4 (comparaison browser), 03 (liste 50 qanat)
+2026-11-30 22:46 · ghir committé · CLAUDE.md, scripts/run-autopilot.ps1, .claude/settings.json: tbeddil ta3 Mounir, ma mssithomch
+STOP G7 · Mounir: jib scripts w tsawer ta3 benchmark OpenCLIP vs SigLIP vs DINOv2 · model ma yetbeddelch qbel
+STOP 13/14 · Mounir: Gate 1 (200 taswira + 20 dev + labels.csv, docs/eval/README.md) wela qrar mktoub: nbdaw tasks 14-17 qbel Gate 1 (0004/0005 y2ajlouhom, 0007 ma ybeddelch had l qrar) · mba3d: CHAPTER START council
+2026-11-30 22:46 · BLOCKED · 14 · queue 0007 khlsat ghir G7; tasks 14-17 mrboutin b Gate 1 · jerrebt: R1-R6, G1-G6 · ykhssni mn Mounir: STOP G7, STOP 13/14

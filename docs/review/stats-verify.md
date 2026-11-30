@@ -48,4 +48,4 @@ Estimation (par qanat, machi sample kamel): prix matbou3 ghir f taswira ≈ **22
 2. Etiquettes b yed: ma neqrawhomch bla 9yas ta3 daqqa.
 3. 3 prix bla unité ("سعر 249"): yeb9aw ferghin. Ma nkhammnoch.
 
-Tsawer ta3 l sample: `data/scratch/sheets/` (barra git).
+Bach tchouf l sample b 3inik: `py -3.12 -S scripts/venv_run.py scripts.measure_posts --sheets data/scratch/sheets` (barra git, msa7hom mba3d).

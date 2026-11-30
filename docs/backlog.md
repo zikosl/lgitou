@@ -2,17 +2,19 @@
 
 2026-11-30 · 0006 T4. Khdma li mazal ma bdatch. Ma tetbda 7ta tji nubtha (queue.md wela decision). Qrar jdid ybeddel had l liste.
 
-## Code Python (yestenna: tests Python yetlancaw, STOP 4 f 0006)
+2026-11-30 (0007): B1 (b `LEGAL_GATE=on`), B6 w B8 khlsou (R1, G4). B2-B5, B7 mazal.
+
+## Code Python
 | # | Khdma | Source | Yblocki chnou |
 |---|---|---|---|
-| B1 | `search/index.py` `_ALLOWED`: zid `p.posted_at >= c.ai_consent_at` + tests (qbel: la; mba3d: na3am) | 0006 §4 | index 3la data 7a9i9iya (08, 10, Gate 1). **Awel task code** |
+| B1 [x] | `search/index.py` `_ALLOWED`: zid `p.posted_at >= c.ai_consent_at` + tests (qbel: la; mba3d: na3am) | 0006 §4 | index 3la data 7a9i9iya (08, 10, Gate 1). **Awel task code** |
 | B2 | Sa7b: script wa7ed li yemsa7 texte, fichiers, HTML, sample w offres bla model, w ydir `status = 'removed'`; mudda mktouba | ingestion risque 2 · accord A3 · 0004 | accord texte 8, privacy policy, imda |
 | B3 | Tsajjel mudda ta3 accord (début, fin) f DB | ingestion risque 3 | accord li fih date ta3 nihaya |
 | B4 | Garde accord f collector: bla `ai_consent_at` = 0 qraya | veto 0006 · accord A6 | collecte jdida (daba veto b yed bark) |
 | B5 | Scheduler: purge 60 j w HTML 7 j bla collector | accord A2 · cto | accord texte 7, VPS |
-| B6 | `products.title` yet3awed yet7seb ki offre tetna7a men groupe | accord A4 | sa7b kamel |
+| B6 [x] | `products.title` yet3awed yet7seb ki offre tetna7a men groupe | accord A4 | sa7b kamel |
 | B7 | Post mamsou7 f Telegram yetmsa7 3andna | accord A5 · 0004 | lancement public |
-| B8 | `min_qty_unit` f extraction w carte | review-loop #1 | seller ma yefhemch "الأقل: 6" |
+| B8 [x] | `min_qty_unit` f extraction w carte | review-loop #1 | seller ma yefhemch "الأقل: 6" |
 
 ## Web (yetjerreb b npm)
 | # | Khdma | Source | Yblocki chnou |

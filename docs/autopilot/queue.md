@@ -7,7 +7,7 @@ STOP = وقّف واستنى Mounir (دراهم، شراء، حساب، نشر،
 - [x] 01. cto-architect + backend-dev: هيكل المشروع (monorepo: ingest/, api/, web/, infra/)، docker-compose (PostgreSQL 16 + pgvector + pg_trgm + unaccent، Redis)، Makefile، README تشغيل.
 - [x] 02. backend-dev: schema SQL من docs/architecture.md + docs/search.md (channels, posts, offers, products, images, users, plans, subscriptions, entitlements, usage_counters تاع 0003) + migrations + seed.
 - [~] 03. market-researcher: docs/channels/list.md فيها 50 قناة Telegram عامة للجملة في 4 فئات (بالرابط العام t.me/s/ وتاريخ آخر بوست). غير قنوات عامة.
-- [~] 04. ingestion-engineer: collector يقرا t.me/s/<channel> (بلا حساب) لـ 5 قنوات، يحفظ البوستات والتصاور، tests.
+- [x] 04. ingestion-engineer: collector يقرا t.me/s/<channel> (بلا حساب) لـ 5 قنوات، يحفظ البوستات والتصاور، tests.
 - [x] 05. STOP: Telethon يحتاج حساب Telegram + api_id من Mounir. اكتب في log.md واش يلزم وكمّل 06.
 - [x] 06. qa-tester: docs/eval/README.md: كيفاش نجمعو 200 تصويرة test (screenshots إعلانات) وملف labels.csv.
 
@@ -25,7 +25,7 @@ STOP = وقّف واستنى Mounir (دراهم، شراء، حساب، نشر،
 Tertib (0005): 08, P60, 07, 10, 11 photo, 13, 09, 11 texte, 12.
 - [x] P60. backend-dev: purge 60 j f DB (raw_posts, offers, tsawer, embeddings) + test + dry-run.
 - [~] 07. ingestion-engineer: extraction بـ LLM صغير → JSON (اسم، سعر، وحدة، كمية دنيا، ولاية، تواصل) + tests على 30 بوست حقيقي. الـ API key من .env برك.
-- [~] 08. search-ml-engineer: pHash + OpenCLIP ViT-B/32 CPU، embeddings في pgvector HNSW.
+- [x] 08. search-ml-engineer: pHash + OpenCLIP ViT-B/32 CPU، embeddings في pgvector HNSW.
 - [~] 09. search-ml-engineer: normalisation عربي/فرنسي/دارجة لاتينية + synonyms + bge-m3 + RRF (docs/search.md).
 - [~] 10. search-ml-engineer: clustering نفس المنتج + 5 مستويات المشابهة.
 - [~] 11. backend-dev: FastAPI endpoints: /search/photo (مع crop)، /search/text، /offers/{id}، /today.
@@ -57,3 +57,20 @@ Tertib (0005): 08, P60, 07, 10, 11 photo, 13, 09, 11 texte, 12.
 - [ ] 23. juriste: CGU، mentions légales، الخصوصية (drafts، [LAWYER]).
 - [ ] CHAPTER END · Launch / Gate 3: full council.
 - [ ] 24. STOP: الإطلاق والإشهار يحتاجو Mounir.
+
+## 0007 RESUME (priorite 1, avant tout le reste)
+- [x] R1 flag LEGAL_GATE (off par defaut) dans api search/index.py + ingest/extract.py + tests (on/off)
+- [x] R2 bugs: masking.py barcode vs tel (+5 tests), extract.py album->offre multiple, trigger retrait. pytest -x -q via .venv\Scripts\python
+- [x] R3 collecte t.me/s des 5 canaux (alanika04, almgalaxy, babergros, cosmetiquee1007, titosmenages), ingest, extraction regex, index (2-4 pages l qanat, backfill 60 j mazal)
+- [x] R4 lancer le stack local (Docker) et verifier: recherche par nom + par photo donne des resultats reels
+- [x] R5 nettoyer package-final.md: remove '5 par jour' (-> limites hebdo 0003) et '90 jours choisis' (-> 30j 0002)
+- [~] R6 reprendre les taches Engine/Web restantes dans l'ordre existant (04, 08 [x]; li bqaw yestennaw Mounir wela qrar, chouf log.md)
+
+## 0007 GEMINI REVIEW (apres R1-R6)
+- [x] G1 index.py: colonne embed_attempts smallint default 0, stop apres 3 echecs (migration + test)
+- [x] G2 retention.py: purge par lots de 200 (LIMIT) hors transaction unique + Storage unifie local/R2 (R2: client mzawar bark, ma tjerrebch 3la bucket)
+- [x] G3 extract.py: MAX_OUTPUT_TOKENS=2048, extract_attempts: 1 retry sur erreur 5xx/reseau avant failed
+- [x] G4 answer.py: tests centime vs dinar ('120 alf'=1200 DA, '45 alf'=450 DA), min_qty_unit (backlog B6/B8)
+- [x] G5 API: un seul process embedding (127.0.0.1) partage par les workers, pas 1 modele par worker. pgvector halfvec si dispo
+- [x] G6 mesurer sur data/verify: % prix dans image seule, % albums multi-produits, % centimes. Ecrire docs/review/stats-verify.md (data/verify = métadonnées bark: 9yas 3la 304 post f DB)
+- [ ] G7 benchmark OpenCLIP vs SigLIP vs DINOv2 (quand Mounir fournit les scripts/images) - ne pas changer de modele avant resultats
