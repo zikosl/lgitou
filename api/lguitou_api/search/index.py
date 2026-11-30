@@ -8,7 +8,6 @@ contents.
 """
 
 import argparse
-import re
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -21,9 +20,7 @@ from lguitou_api.search import settings
 from lguitou_api.search.embed import BATCH_SIZE, Embedder, EmbedderUnavailable, load_clip
 from lguitou_api.search.images import ImageError, load_image, phash_bits
 from lguitou_api.search.vectors import to_pgvector
-
-# The collector's storage keys: <channel>/<2 hex>/<sha256>.<type>
-STORAGE_KEY = re.compile(r"[0-9]+/[0-9a-f]{2}/[0-9a-f]{64}\.(?:jpg|png|webp)")
+from lguitou_api.storage import storage_from_env
 
 
 # Runs that may fail on one photo before it is left alone.
@@ -37,15 +34,6 @@ class IndexResult:
     failed: int = 0
     # Of those, the photos that will not be tried again.
     given_up: int = 0
-
-
-def local_reader(root: Path) -> Callable[[str], bytes]:
-    def read(key: str) -> bytes:
-        if not STORAGE_KEY.fullmatch(key):
-            raise ValueError(f"invalid storage key: {key!r}")
-        return Path(root, *key.split("/")).read_bytes()
-
-    return read
 
 
 _ALLOWED = """
@@ -145,13 +133,14 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         gate = legal_gate()
+        storage = storage_from_env(args.images_dir)
         embedder = load_clip()
     except (EmbedderUnavailable, ValueError) as error:
         print(f"index: {error}", file=sys.stderr)
         return 1
     with psycopg.connect(database_url(), autocommit=True) as conn:
         result = index_images(
-            conn, local_reader(args.images_dir), embedder, limit=args.limit, gate=gate
+            conn, storage.get, embedder, limit=args.limit, gate=gate
         )
     print(
         f"index: {result.indexed} photo(s) indexed, {result.failed} failed, "

@@ -16,7 +16,7 @@ from typing import Annotated
 
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
@@ -24,12 +24,11 @@ from lguitou_api.config import REPO_ROOT, database_url
 from lguitou_api.search import images, results, settings, text
 from lguitou_api.search.category import CategoryGuesser
 from lguitou_api.search.embed import Embedder, EmbedderUnavailable, load_clip
-from lguitou_api.search.index import STORAGE_KEY
 from lguitou_api.search.nearest import nearest_images
+from lguitou_api.storage import KEY, MEDIA_TYPES, Storage, storage_from_env
 
 router = APIRouter()
 
-MEDIA_TYPES = {".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
 # Short: a removed photo must disappear quickly.
 IMAGE_CACHE = "public, max-age=3600"
 MAX_PRICE_FILTER = 100_000_000
@@ -170,6 +169,10 @@ def images_dir() -> Path:
     return Path(os.environ.get("IMAGES_DIR") or REPO_ROOT / "data" / "images")
 
 
+def image_storage(root: Annotated[Path, Depends(images_dir)]) -> Storage:
+    return storage_from_env(root)
+
+
 Database = Annotated[psycopg.Connection, Depends(connection)]
 
 
@@ -300,17 +303,20 @@ def offer(offer_id: int, conn: Database) -> OfferPageOut:
     )
 
 
-@router.get("/images/{key:path}", response_class=FileResponse)
+@router.get("/images/{key:path}", response_class=Response)
 def image(
-    key: str, conn: Database, root: Annotated[Path, Depends(images_dir)]
-) -> FileResponse:
-    if not STORAGE_KEY.fullmatch(key) or not results.image_is_visible(conn, key):
+    key: str, conn: Database, storage: Annotated[Storage, Depends(image_storage)]
+) -> Response:
+    if not KEY.fullmatch(key) or not results.image_is_visible(conn, key):
         raise _error(404, "image_not_found")
-    path = Path(root, *key.split("/"))
-    if not path.is_file():
-        raise _error(404, "image_not_found")
-    return FileResponse(
-        path,
-        media_type=MEDIA_TYPES[path.suffix],
+    try:
+        data = storage.get(key)
+    except FileNotFoundError:
+        raise _error(404, "image_not_found") from None
+    except OSError:
+        raise _error(503, "storage_unavailable") from None
+    return Response(
+        data,
+        media_type=MEDIA_TYPES[Path(key).suffix],
         headers={"Cache-Control": IMAGE_CACHE, "X-Content-Type-Options": "nosniff"},
     )

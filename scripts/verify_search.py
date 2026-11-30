@@ -12,6 +12,7 @@ Only counts and times are printed, never contents.
 
 import io
 import json
+import math
 import subprocess
 import sys
 import time
@@ -25,7 +26,7 @@ from PIL import Image
 from lguitou_api.config import REPO_ROOT, database_url
 
 PORT = 8765
-PHOTOS = 20
+PHOTOS = 60
 WORDS = 15
 
 
@@ -116,9 +117,12 @@ def by_photo(conn: psycopg.Connection) -> int:
         f"search by photo: {len(rows)} altered photos, source first {first}, "
         f"in the top 5 groups {anywhere}, best tiers {dict(sorted(tiers.items()))}"
     )
+    # Nearest rank: the time 95 percent of the calls stay under.
+    p95 = later[math.ceil(0.95 * len(later)) - 1]
     print(
-        f"time: first call (model loading) {times[0]:.1f} s, "
-        f"then median {later[len(later) // 2]:.2f} s"
+        f"time: first call (model loading) {times[0]:.1f} s, then median "
+        f"{later[len(later) // 2]:.2f} s, p95 {p95:.2f} s (n={len(later)}, local, "
+        "no mobile network)"
     )
     return len(rows) - anywhere
 

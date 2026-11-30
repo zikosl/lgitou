@@ -27,6 +27,10 @@ ml = [
     "Pillow==13.0.0",
     "ImageHash==4.3.2",
 ]
+# IMAGE_STORAGE=r2 only. Not installed nor tested against a bucket yet.
+r2 = [
+    "boto3>=1.36",
+]
 dev = [
     "pytest==8.4.2",
     "httpx==0.28.1",

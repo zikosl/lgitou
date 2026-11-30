@@ -27,7 +27,7 @@ from lguitou_ingest.parser import Page, ParseError, parse_page
 from lguitou_ingest.purge import purge_saved_pages
 from lguitou_ingest.retention import purge_old_posts
 from lguitou_ingest.sample import SAMPLE_NAME, purge_sample
-from lguitou_ingest.storage import LocalStorage
+from lguitou_ingest.storage import storage_from_env
 
 # ingest/lguitou_ingest/__main__.py -> repository root (editable install).
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -228,7 +228,7 @@ def _collect(args, fetcher: Fetcher) -> int:
             if not db.try_run_lock(conn):
                 print("ingest: another collector run is in progress", file=sys.stderr)
                 return EXIT_FAILED
-            storage = LocalStorage(args.data_dir / "images")
+            storage = storage_from_env(args.data_dir / "images")
             # Before anything else: even a run with no channel deletes old posts.
             old = purge_old_posts(conn, storage)
             if old.posts or old.failures:

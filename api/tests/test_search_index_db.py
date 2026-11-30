@@ -15,8 +15,9 @@ from search_helpers import Catalog, FakeEmbedder, encoded, picture  # noqa: E402
 from lguitou_api.config import legal_gate  # noqa: E402
 from lguitou_api.search import index  # noqa: E402
 from lguitou_api.search.images import phash_bits  # noqa: E402
-from lguitou_api.search.index import index_images, local_reader  # noqa: E402
+from lguitou_api.search.index import index_images  # noqa: E402
 from lguitou_api.search.nearest import nearest_images  # noqa: E402
+from lguitou_api.storage import LocalStorage  # noqa: E402
 
 TEXT_VECTOR = "[" + ",".join(["0.5"] * 1024) + "]"
 
@@ -325,7 +326,7 @@ def test_a_search_photo_without_hash_uses_the_vector_only(db, catalog):
 
 
 def test_storage_keys_cannot_leave_the_images_folder(tmp_path):
-    read = local_reader(tmp_path)
+    read = LocalStorage(tmp_path).get
     key = "7/ab/" + "a" * 64 + ".jpg"
     target = tmp_path / "7" / "ab"
     target.mkdir(parents=True)

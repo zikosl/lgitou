@@ -6,6 +6,9 @@ Goes with a post: its offers, photo rows, photo files, hashes and embeddings.
 The age counts from the last publication. Search results never show anything
 older, so nothing visible disappears. Only counts are printed.
 
+Posts go in batches, each in its own transaction: a long backlog never holds one
+huge transaction, and what is done stays done after an interruption.
+
 The collector runs this before every read.
 """
 
@@ -18,10 +21,12 @@ from pathlib import Path
 import psycopg
 
 from lguitou_ingest import db
-from lguitou_ingest.storage import LocalStorage, Storage
+from lguitou_ingest.storage import Storage, storage_from_env
 
 # Same window as the collector and the search (offers older are never shown).
 MAX_AGE = timedelta(days=60)
+# Posts deleted in one transaction.
+BATCH = 200
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -51,12 +56,13 @@ class Retention:
 
 _OLD_POSTS = """
     SELECT p.id FROM raw_posts p
-    WHERE p.posted_at < %(cutoff)s
+    WHERE p.id > %(after)s AND p.posted_at < %(cutoff)s
         AND NOT EXISTS (
             SELECT 1 FROM offers o
             WHERE o.raw_post_id = p.id AND o.posted_at >= %(cutoff)s
         )
     ORDER BY p.id
+    LIMIT %(batch)s
     FOR UPDATE
 """
 
@@ -100,58 +106,75 @@ def purge_old_posts(
     *,
     now: datetime | None = None,
     dry_run: bool = False,
+    batch: int = BATCH,
 ) -> Retention:
     """Delete posts older than ``MAX_AGE``. ``dry_run`` only counts.
 
-    Files are deleted before the rows are committed: after an interruption the
-    rows are still there and the next run finishes the job. The caller holds the
-    collector lock, so no photo is being written meanwhile. ``now`` is for tests.
+    ``conn`` autocommits. Files are deleted before their rows are committed: after
+    an interruption the rows are still there and the next run finishes the job.
+    The caller holds the collector lock, so no photo is being written meanwhile.
+    ``now`` is for tests.
     """
     cutoff = (now or datetime.now(timezone.utc)) - MAX_AGE
-    with conn.transaction():
-        posts = [row[0] for row in conn.execute(_OLD_POSTS, {"cutoff": cutoff})]
-        if not posts:
-            return Retention()
-        files = conn.execute(_ORPHANED_FILES, {"posts": posts}).fetchall()
+    # Counting changes nothing between two batches: it needs them all at once to
+    # see which files and products would be left without a post.
+    limit = None if dry_run else batch
+    totals = dict.fromkeys(("posts", "offers", "photos", "embeddings", "files"), 0)
+    deleted: set[int] = set()
+    reset: set[int] = set()
+    failures: list[str] = []
+    after = 0
+    while True:
+        with conn.transaction():
+            values = {"cutoff": cutoff, "after": after, "batch": limit}
+            posts = [row[0] for row in conn.execute(_OLD_POSTS, values)]
+            if not posts:
+                break
+            # A post kept because of its file is not selected again in this run.
+            after = posts[-1]
+            files = conn.execute(_ORPHANED_FILES, {"posts": posts}).fetchall()
 
-        failures: list[str] = []
-        deleted_files = len(files)
-        if not dry_run:
-            deleted_files = 0
-            blocked: set[int] = set()
-            for key, users in files:
-                try:
-                    storage.delete(key)
-                except (OSError, ValueError) as error:
-                    failures.append(f"{key}: {type(error).__name__}")
-                    blocked.update(users)
-                else:
-                    deleted_files += 1
-            posts = [post for post in posts if post not in blocked]
+            if dry_run:
+                totals["files"] += len(files)
+            else:
+                blocked: set[int] = set()
+                for key, users in files:
+                    try:
+                        storage.delete(key)
+                    except (OSError, ValueError) as error:
+                        failures.append(f"{key}: {type(error).__name__}")
+                        blocked.update(users)
+                    else:
+                        totals["files"] += 1
+                posts = [post for post in posts if post not in blocked]
 
-        values = {"posts": posts}
-        offers, photos, embeddings = conn.execute(_COUNTS, values).fetchone()
-        products = conn.execute(_PRODUCTS, values).fetchall()
-        emptied = [product for product, stays in products if not stays]
-        reduced = [product for product, stays in products if stays]
+            values = {"posts": posts}
+            counts = conn.execute(_COUNTS, values).fetchone()
+            for name, count in zip(("offers", "photos", "embeddings"), counts):
+                totals[name] += count
+            totals["posts"] += len(posts)
+            products = conn.execute(_PRODUCTS, values).fetchall()
+            emptied = [product for product, stays in products if not stays]
+            reduced = [product for product, stays in products if stays]
+            deleted.update(emptied)
+            reset.update(reduced)
 
-        if not dry_run:
-            conn.execute("DELETE FROM raw_posts WHERE id = ANY (%(posts)s)", values)
-            conn.execute("DELETE FROM products WHERE id = ANY (%s)", (emptied,))
-            # A centroid is a mean of photo vectors, deleted ones included.
-            conn.execute(
-                "UPDATE products SET centroid = NULL, updated_at = now() "
-                "WHERE id = ANY (%s)",
-                (reduced,),
-            )
+            if not dry_run:
+                conn.execute("DELETE FROM raw_posts WHERE id = ANY (%(posts)s)", values)
+                conn.execute("DELETE FROM products WHERE id = ANY (%s)", (emptied,))
+                # A centroid is a mean of photo vectors, deleted ones included.
+                conn.execute(
+                    "UPDATE products SET centroid = NULL, updated_at = now() "
+                    "WHERE id = ANY (%s)",
+                    (reduced,),
+                )
+        if dry_run:
+            break
     return Retention(
-        posts=len(posts),
-        offers=offers,
-        photos=photos,
-        embeddings=embeddings,
-        files=deleted_files,
-        products_deleted=len(emptied),
-        products_reset=len(reduced),
+        **totals,
+        products_deleted=len(deleted),
+        # Emptied by a later batch: counted as deleted only.
+        products_reset=len(reset - deleted),
         failures=tuple(failures),
     )
 
@@ -171,7 +194,7 @@ def main(argv: list[str] | None = None) -> int:
                 print("retention: a collector run is in progress", file=sys.stderr)
                 return 1
             result = purge_old_posts(
-                conn, LocalStorage(args.data_dir / "images"), dry_run=args.dry_run
+                conn, storage_from_env(args.data_dir / "images"), dry_run=args.dry_run
             )
     except (ImportError, psycopg.Error, OSError, RuntimeError, ValueError) as error:
         print(f"retention: {type(error).__name__}: {error}", file=sys.stderr)

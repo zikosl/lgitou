@@ -237,6 +237,53 @@ def test_an_interrupted_run_keeps_the_rows(db_conn, rows, storage):
     assert purge_old_posts(db_conn, storage, now=NOW).posts == 1
 
 
+def test_batches_give_the_same_result_as_one_pass(db_conn, rows, storage):
+    shared_product, old_product = rows.product(), rows.product()
+    posts = [rows.post(61 + number) for number in range(5)]
+    for number, post in enumerate(posts):
+        rows.offer(post, product=old_product, embedded=True)
+        rows.photo(post, f"synthetic {number}".encode())
+    shared = rows.photo(posts[0], b"same picture", number=1)
+    rows.photo(posts[4], b"same picture", number=1)
+    recent = rows.post(1)
+    rows.offer(posts[1], product=shared_product, item_no=1)
+    rows.offer(recent, product=shared_product)
+    counted = purge_old_posts(db_conn, storage, now=NOW, dry_run=True, batch=2)
+
+    result = purge_old_posts(db_conn, storage, now=NOW, batch=2)
+
+    assert result == counted
+    assert (result.posts, result.offers, result.photos, result.files) == (5, 6, 7, 6)
+    assert (result.products_deleted, result.products_reset) == (1, 1)
+    assert rows.ids("raw_posts") == {recent} and not storage.exists(shared)
+
+
+def test_finished_batches_stay_done_after_an_interruption(db_conn, rows, storage):
+    first, second = rows.post(80), rows.post(70)
+    rows.photo(first, b"synthetic a")
+    last = rows.photo(second, b"synthetic b")
+
+    with pytest.raises(KeyboardInterrupt):
+        purge_old_posts(
+            db_conn, Failing(storage.root, last, KeyboardInterrupt()), now=NOW, batch=1
+        )
+
+    assert rows.ids("raw_posts") == {second}
+
+
+def test_a_stuck_post_does_not_stop_the_next_batches(db_conn, rows, storage):
+    stuck, other = rows.post(80), rows.post(70)
+    bad = rows.photo(stuck, b"synthetic a")
+    rows.photo(other, b"synthetic b")
+
+    result = purge_old_posts(
+        db_conn, Failing(storage.root, bad, PermissionError("in use")), now=NOW, batch=1
+    )
+
+    assert (result.posts, len(result.failures)) == (1, 1)
+    assert rows.ids("raw_posts") == {stuck}
+
+
 @pytest.fixture
 def settings(monkeypatch, test_database):
     from lguitou_api import config
