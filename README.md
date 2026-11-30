@@ -119,3 +119,20 @@ py -3.12 --version
 - إذا طلعت `FLOOD`، ما تمسحش `data\collector_cooldown` وما تعاودش حتى يفوت الوقت.
 - إذا طلعت `gap`، عاود بـ `--max-pages 20`.
 - الأمر يخدم مرة وحدة ويحبس. التشغيل التلقائي كل 10 دقايق ما زال ما تركبش.
+
+### Recherche taswira (pHash + CLIP)
+
+Qa3ida (docs/decisions/0005): ta post wela taswira 7a9i9iya ma tro7 l model (7atta local) bla accord ktabi ta3 mol l qanat.
+
+1. Poids CLIP: download b yed (Mounir yqarrar). Ma kach download automatique. Fi `.env`: `CLIP_WEIGHTS` (chemin ta3 l fichier) w `CLIP_WEIGHTS_SHA256`. SHA-256 b PowerShell: `Get-FileHash -Algorithm SHA256 CHEMIN`. Sajjel zada source w revision.
+2. Ba3d l'accord ktabi bark, sajlou f DB (ref = win rah l papier, bla smiya wla numéro):
+   ```sql
+   UPDATE channels SET ai_consent_at = now(), ai_consent_ref = 'dossier-001' WHERE username = 'USERNAME';
+   ```
+   Sa7b l'accord: `SET ai_consent_at = NULL`. Hadi (wela status `removed`) tmssa7 phash w embeddings ta3 dik l qanat.
+3. Calcul (ykteb ghir a3dad):
+   ```powershell
+   .venv\Scripts\python.exe -m lguitou_api.search.index
+   ```
+
+Taswira li yeb3atha l client bach ya9leb ma tetkhzench.
