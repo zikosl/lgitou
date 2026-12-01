@@ -63,7 +63,13 @@ def main() -> int:
     npm = shutil.which("npm")
     if not npm or not (ROOT / "web" / ".next").is_dir():
         raise SystemExit("smoke: run npm ci and npm run build in web/ first")
-    environment = {**os.environ, "API_URL": f"http://127.0.0.1:{API_PORT}"}
+    # No login: this checks the contract between the two servers, on this machine.
+    environment = {
+        **os.environ,
+        "API_URL": f"http://127.0.0.1:{API_PORT}",
+        "APP_ENV": "local",
+        "ACCOUNTS": "off",
+    }
     quiet = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
     processes = []
     try:

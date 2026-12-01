@@ -149,7 +149,8 @@ def answers(port: int, path: str) -> bool:
 def main(argv: list[str] | None = None) -> int:
     """``--embed-process``: the model in its own process, not inside the API."""
     argv = sys.argv[1:] if argv is None else argv
-    environment = dict(os.environ)
+    # No login: this checks the search itself, on this machine.
+    environment = {**os.environ, "APP_ENV": "local", "ACCOUNTS": "off"}
     processes = []
     try:
         if "--embed-process" in argv:

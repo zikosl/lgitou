@@ -19,6 +19,15 @@ from lguitou_api.db.seed import seed
 from lguitou_api.db.testing import CONNECT_TIMEOUT, TEST_SUFFIX, ensure_test_database
 
 
+@pytest.fixture(autouse=True)
+def accounts_off(monkeypatch):
+    """No login unless a test asks for it, whatever the developer's .env says."""
+    monkeypatch.setenv("APP_ENV", "local")
+    monkeypatch.setenv("ACCOUNTS", "off")
+    for name in ("OTP_DEV_PRINT", "AUTH_HMAC_KEY", "ALLOWED_ORIGINS"):
+        monkeypatch.delenv(name, raising=False)
+
+
 @pytest.fixture(scope="session")
 def test_database() -> str:
     """Return the connection string of the test database, creating it if needed."""

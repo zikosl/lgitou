@@ -296,16 +296,54 @@ def test_the_command_prints_counts_only(rows, tmp_path, settings, capsys):
 
     assert retention.main(["--data-dir", str(tmp_path), "--dry-run"]) == 0
     dry = capsys.readouterr().out
-    assert dry.strip() == (
+    assert dry.splitlines() == [
         "retention: posts=1 offers=2 photos=2 embeddings=2 files=2 "
-        "products_deleted=0 products_reset=0 failed=0 (dry-run)"
-    )
+        "products_deleted=0 products_reset=0 failed=0 (dry-run)",
+        "retention: accounts searches=0 otp_codes=0 sessions=0 (dry-run)",
+    ]
     assert len(rows.ids("raw_posts")) == 2
 
     assert retention.main(["--data-dir", str(tmp_path)]) == 0
     assert "(dry-run)" not in capsys.readouterr().out
     assert len(rows.ids("raw_posts")) == 1
     assert not any(rows.storage.exists(key) for key in old_keys)
+
+
+def test_what_is_kept_about_people_expires(db_conn):
+    user = db_conn.execute(
+        "INSERT INTO users (email) VALUES ('a@example.test') RETURNING id"
+    ).fetchone()[0]
+    for age in ("364 days", "366 days"):
+        db_conn.execute(
+            "INSERT INTO searches (user_id, kind, query_text, best_tier, created_at) "
+            "VALUES (%s, 'name', 'sac', 5, now() - %s::interval)",
+            (user, age),
+        )
+    for number, age in enumerate(("2 hours", "2 days")):
+        db_conn.execute(
+            "INSERT INTO otp_codes (email, code_mac, created_at, expires_at) "
+            "VALUES ('a@example.test', %s, now() - %s::interval, now())",
+            ("0" * 64, age),
+        )
+    # Live, expired long ago, revoked long ago, revoked just now.
+    for number, (expires, revoked) in enumerate(
+        (("30 days", None), ("-2 days", None), ("30 days", "2 days"),
+         ("30 days", "1 hour"))
+    ):
+        db_conn.execute(
+            "INSERT INTO sessions (token_hash, user_id, expires_at, revoked_at) "
+            "VALUES (%s, %s, now() + %s::interval, now() - %s::interval)",
+            (str(number) * 64, user, expires, revoked),
+        )
+
+    counted = retention.purge_account_data(db_conn, dry_run=True)
+    assert counted == {"searches": 1, "otp_codes": 1, "sessions": 2}
+    assert retention.purge_account_data(db_conn) == counted
+    assert retention.purge_account_data(db_conn) == dict.fromkeys(counted, 0)
+    kept = db_conn.execute(
+        "SELECT token_hash FROM sessions ORDER BY token_hash"
+    ).fetchall()
+    assert [row[0][0] for row in kept] == ["0", "3"]
 
 
 def test_the_command_waits_for_the_collector(db_conn, rows, tmp_path, settings, capsys):

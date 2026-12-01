@@ -21,6 +21,19 @@ py -3.12 -c "import secrets; print(secrets.token_hex(24))"   # mrtin: POSTGRES_P
 notepad .env
 ```
 
+### Comptes (0009), lazem f `.env` (ila `.env` l9dim, zid had les stour)
+
+```
+APP_ENV=local
+ACCOUNTS=on
+OTP_DEV_PRINT=1
+AUTH_HMAC_KEY=<py -3.12 -c "import secrets; print(secrets.token_hex(32))">
+```
+- `ACCOUNTS=on`: recherche tlzem compte. Tekteb email (ay wa7ed), l code (6 arqam) yban **f l terminal ta3 l API** (ma kach SMTP).
+- Bghit tjerreb bla login wela 7doud: `ACCOUNTS=off` (w `APP_ENV=local`).
+- Ma 7attit walou: l API **ma tebdach** w tqollek 3lach (défaut = production, comptes on).
+- Redis lazem ykoun mchghoul (docker) bach yetbe3tou les codes.
+
 Mba3d l'installation:
 
 ```powershell

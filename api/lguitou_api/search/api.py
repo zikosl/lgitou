@@ -1,5 +1,7 @@
-"""HTTP endpoints of the search. No account and no quota yet (tasks 14 and 15):
-this API is for the local machine only.
+"""HTTP endpoints of the search.
+
+Searching needs an account (docs/decisions/0009, P3). What arrived today, an
+offer, its photo and the report button do not.
 
 A search photo is read into memory, turned into a hash and a vector, and
 forgotten. It is sent as the raw request body: multipart uploads would be
@@ -8,20 +10,22 @@ written to a temporary file.
 
 import os
 import threading
-from collections.abc import Iterator
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Literal
 
 import psycopg
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from lguitou_api import reports
-from lguitou_api.config import REPO_ROOT, database_url
+from lguitou_api.accounts.api import require_account
+from lguitou_api.accounts.sessions import Account
+from lguitou_api.config import REPO_ROOT
+from lguitou_api.http import Database, connection, error as _error
 from lguitou_api.search import images, results, settings, text, today
 from lguitou_api.search.category import CategoryGuesser
 from lguitou_api.search.embed import Embedder, EmbedderUnavailable, load_embedder
@@ -188,15 +192,6 @@ def photo_engine() -> PhotoEngine:
         return _engine
 
 
-def connection() -> Iterator[psycopg.Connection]:
-    try:
-        conn = psycopg.connect(database_url(), autocommit=True, connect_timeout=5)
-    except (psycopg.OperationalError, RuntimeError):
-        raise _error(503, "database_unavailable") from None
-    with conn:
-        yield conn
-
-
 def images_dir() -> Path:
     return Path(os.environ.get("IMAGES_DIR") or REPO_ROOT / "data" / "images")
 
@@ -205,12 +200,7 @@ def image_storage(root: Annotated[Path, Depends(images_dir)]) -> Storage:
     return storage_from_env(root)
 
 
-Database = Annotated[psycopg.Connection, Depends(connection)]
-
-
-def _error(status: int, code: str) -> HTTPException:
-    """The client translates ``code``; no internal message leaves the server."""
-    return HTTPException(status, detail={"code": code})
+Searcher = Annotated[Account | None, Depends(require_account)]
 
 
 # --- Endpoints ------------------------------------------------------------------
@@ -280,6 +270,8 @@ def _search_photo(
 )
 async def search_photo(
     request: Request,
+    # First: nothing is read or loaded for a visitor without a session.
+    account: Searcher,
     conn: Database,
     engine: Annotated[PhotoEngine, Depends(photo_engine)],
     # Crop box as fractions (0..1) of the upright photo: all four or none.
@@ -296,6 +288,7 @@ async def search_photo(
 
 @router.get("/search/text")
 def search_text(
+    account: Searcher,
     conn: Database,
     q: str = "",
     wilaya: Annotated[int | None, Query(ge=1, le=99)] = None,

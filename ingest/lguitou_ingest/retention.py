@@ -179,6 +179,39 @@ def purge_old_posts(
     )
 
 
+# What is kept about people, and for how long (docs/decisions/0009).
+_ACCOUNT_DATA = (
+    ("searches", "created_at < %(now)s - interval '365 days'"),
+    # Codes live ten minutes; a day is kept for the limits of the hour.
+    ("otp_codes", "created_at < %(now)s - interval '1 day'"),
+    (
+        "sessions",
+        "expires_at < %(now)s - interval '1 day' "
+        "OR revoked_at < %(now)s - interval '1 day'",
+    ),
+)
+
+
+def purge_account_data(
+    conn: psycopg.Connection,
+    *,
+    now: datetime | None = None,
+    dry_run: bool = False,
+) -> dict[str, int]:
+    """Delete expired rows about people. Return how many per table."""
+    values = {"now": now or datetime.now(timezone.utc)}
+    done = {}
+    for table, expired in _ACCOUNT_DATA:
+        if dry_run:
+            query = f"SELECT count(*) FROM {table} WHERE {expired}"
+            done[table] = conn.execute(query, values).fetchone()[0]
+        else:
+            done[table] = conn.execute(
+                f"DELETE FROM {table} WHERE {expired}", values
+            ).rowcount
+    return done
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m lguitou_ingest.retention")
     parser.add_argument("--data-dir", type=Path, default=REPO_ROOT / "data")
@@ -196,10 +229,14 @@ def main(argv: list[str] | None = None) -> int:
             result = purge_old_posts(
                 conn, storage_from_env(args.data_dir / "images"), dry_run=args.dry_run
             )
+            people = purge_account_data(conn, dry_run=args.dry_run)
     except (ImportError, psycopg.Error, OSError, RuntimeError, ValueError) as error:
         print(f"retention: {type(error).__name__}: {error}", file=sys.stderr)
         return 1
-    print(f"retention: {result.summary()}{' (dry-run)' if args.dry_run else ''}")
+    suffix = " (dry-run)" if args.dry_run else ""
+    print(f"retention: {result.summary()}{suffix}")
+    counts = " ".join(f"{table}={count}" for table, count in people.items())
+    print(f"retention: accounts {counts}{suffix}")
     for failure in result.failures:
         print(f"retention: not deleted {failure}", file=sys.stderr)
     return 1 if result.failures else 0
