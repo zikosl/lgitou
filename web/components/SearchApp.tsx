@@ -9,6 +9,7 @@ import { direction, type Dictionary, type Lang } from "../lib/i18n.ts";
 import { cropPhoto } from "../lib/image.ts";
 import type { SearchResults } from "../lib/types.ts";
 import { Cropper } from "./Cropper.tsx";
+import { Login } from "./Login.tsx";
 import { Results } from "./Results.tsx";
 
 type View = "home" | "crop" | "results";
@@ -131,7 +132,15 @@ export function SearchApp({ lang, text }: { lang: Lang; text: Dictionary }) {
       <section aria-live="polite">
         {back}
         {state.status === "loading" && <p className="loading">{text.loading}</p>}
-        {state.status === "error" && (
+        {state.status === "error" && state.code === "auth_required" && (
+          // The photo or the words stay in memory: the search goes on by itself.
+          <Login
+            text={text}
+            title={text.login.title}
+            onDone={() => again.current && void run(again.current, kind)}
+          />
+        )}
+        {state.status === "error" && state.code !== "auth_required" && (
           <div className="notice" role="alert">
             <p>{text.errors[state.code]}</p>
             {again.current && (state.code === "network" || state.code === "generic") && (
@@ -148,7 +157,9 @@ export function SearchApp({ lang, text }: { lang: Lang; text: Dictionary }) {
         {state.status === "done" && (
           <Results lang={lang} text={text} results={state.results} kind={kind} />
         )}
-        {state.status !== "loading" && kind === "photo" && photo && again.current && (
+        {(state.status === "done" ||
+          (state.status === "error" && state.code !== "auth_required")) &&
+          kind === "photo" && photo && again.current && (
           <button type="button" className="more" onClick={() => open("crop")}>
             {text.cropAgain}
           </button>

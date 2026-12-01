@@ -1,5 +1,5 @@
 import type { Dictionary } from "./i18n.ts";
-import type { ReportReason, SearchResults, TodayFeed } from "./types.ts";
+import type { Login, Me, ReportReason, SearchResults, TodayFeed } from "./types.ts";
 
 export type ErrorCode = keyof Dictionary["errors"];
 
@@ -21,11 +21,21 @@ export function errorCode(status: number, code: unknown): ErrorCode {
   }
   if (code === "file_too_large" || status === 413) return "file_too_large";
   if (code === "photo_search_unavailable") return "photo_search_unavailable";
-  if (code === "bad_query") return "bad_query";
-  if (code === "too_many_reports") return "too_many_reports";
-  if (code === "offer_not_found") return "offer_not_found";
-  return "generic";
+  return KNOWN.find((known) => known === code) ?? "generic";
 }
+
+// Codes of the API that have a message of their own.
+const KNOWN = [
+  "bad_query",
+  "too_many_reports",
+  "offer_not_found",
+  "auth_required",
+  "bad_email",
+  "bad_code",
+  "too_many_codes",
+  "email_unavailable",
+  "service_unavailable",
+] as const;
 
 async function call(url: string, init: RequestInit) {
   let response: Response;
@@ -61,6 +71,39 @@ export function searchName(query: string): Promise<SearchResults> {
   return request(`/api/search/text?${params}`, { method: "GET" });
 }
 
+function post(url: string, body?: object) {
+  return call(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+}
+
+export async function fetchMe(): Promise<Me> {
+  const body = await call("/api/auth/me", { method: "GET" });
+  if (typeof body?.accounts !== "boolean") throw new SearchError("generic");
+  return body as Me;
+}
+
+export async function requestCode(email: string): Promise<void> {
+  const body = await post("/api/auth/otp/request", { email });
+  if (body?.sent !== true) throw new SearchError("generic");
+}
+
+export async function verifyCode(email: string, code: string): Promise<Login> {
+  const body = await post("/api/auth/otp/verify", { email, code });
+  if (!body?.user) throw new SearchError("generic");
+  return body as Login;
+}
+
+export async function logout(): Promise<void> {
+  await post("/api/auth/logout");
+}
+
+export async function deleteAccount(): Promise<void> {
+  await post("/api/auth/account/delete", { confirm: "delete" });
+}
+
 export function fetchToday(offset: number): Promise<TodayFeed> {
   const params = new URLSearchParams({ offset: String(offset) });
   return request<TodayFeed>(`/api/today?${params}`, { method: "GET" });
@@ -71,10 +114,9 @@ export async function sendReport(
   reason: ReportReason,
   note: string,
 ): Promise<void> {
-  const body = await call(`/api/offers/${offerId}/report`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ reason, note: note || null }),
+  const body = await post(`/api/offers/${offerId}/report`, {
+    reason,
+    note: note || null,
   });
   if (body?.received !== true) throw new SearchError("generic");
 }

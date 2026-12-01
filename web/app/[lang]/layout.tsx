@@ -49,6 +49,9 @@ export default async function Layout({
             {text.brand}
           </Link>
           <nav className="languages">
+            <Link href={`/${lang}/account`} className="account-link">
+              {text.account.title}
+            </Link>
             {LANGS.filter((other) => other !== lang).map((other) => (
               // A full page load: the <html> direction changes with the language.
               <a key={other} href={`/${other}`} lang={other} hrefLang={other}>

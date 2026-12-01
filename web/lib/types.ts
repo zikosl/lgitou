@@ -63,6 +63,22 @@ export const REPORT_REASONS = [
 ] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
 
+export interface User {
+  email: string | null;
+  created_at: string;
+}
+
+export interface Me {
+  // False: this copy asks for no login and sets no limit.
+  accounts: boolean;
+  user: User | null;
+}
+
+export interface Login {
+  user: User;
+  new_account: boolean;
+}
+
 export interface SearchResults {
   best_tier: 1 | 2 | 3 | 4 | 5;
   category: string | null;
