@@ -18,8 +18,11 @@ npm run e2e          # ecrans 360x740, API mockee; screenshots f test-results/sc
 - Textes kamlin f `lib/i18n.ts` (Darija, français, english).
 - Next.js yeb3at télémétrie anonyme. Bach tfermiha: `npx next telemetry disable`.
 
+## Pages
+- `/{lang}`: recherche (taswira, smiya) · `/{lang}/today`: "wsel lyoum" (`GET /today`).
+- Zr "bellegh" f kol offre (`POST /offers/{id}/report`). Lire les signalements: `python -m lguitou_api.reports`.
+
 ## Na9es
-- Page "wsel lyoum": mba3d Gate 1 (docs/decisions/0005).
-- Compte, 3addad, 7odoud, zr "bellegh", "nebbehni", "9tareh qanat": tasks 14-22.
+- Compte, 3addad, 7odoud: tasks 14-16. "nebbehni", "9tareh qanat": mazal.
 - Service worker (offline): ma kach. Manifest w icônes kaynin (icône provisoire: `scripts/make_icons.py`).
 - 9yas f téléphone 7a9i9i (Galaxy A15, slow 4G): ma tdarsh.

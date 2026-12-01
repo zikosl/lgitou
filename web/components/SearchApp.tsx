@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SearchError, searchName, searchPhoto, type ErrorCode } from "../lib/api.ts";
@@ -200,6 +201,9 @@ export function SearchApp({ lang, text }: { lang: Lang; text: Dictionary }) {
           <button type="submit">{text.searchButton}</button>
         </div>
       </form>
+      <Link href={`/${lang}/today`} className="today-link">
+        {text.today.link}
+      </Link>
     </section>
   );
 }

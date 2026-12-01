@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { errorCode } from "../lib/api.ts";
 import { handleContact, phoneContact, postUrl } from "../lib/contact.ts";
 import { MIN_SIDE, START, cut, move, resize } from "../lib/crop.ts";
-import { age, amount, foundAt, minimum, perPiece, unit } from "../lib/format.ts";
+import { age, amount, day, foundAt, minimum, perPiece, unit } from "../lib/format.ts";
 import { DICTIONARIES, LANGS, direction } from "../lib/i18n.ts";
 import type { Offer } from "../lib/types.ts";
 import { WILAYA_COUNT, wilaya } from "../lib/wilayas.ts";
@@ -33,6 +33,18 @@ test("the three languages have the same texts, none empty", () => {
 test("no text promises a hidden price or uses the dropped wording", () => {
   // docs/decisions/0005: a missing price is never called "in private".
   assert.ok(!JSON.stringify(DICTIONARIES.ar).includes("في الخاص"));
+});
+
+test("a day is written with the Algerian month names", () => {
+  assert.equal(day("ar", "2026-12-01"), spaced("1_ديسمبر"));
+  assert.equal(day("ar", "2027-01-31"), spaced("31_جانفي"));
+  assert.equal(day("fr", "2026-08-05"), spaced("5_août"));
+  assert.equal(day("en", "not a date"), "not a date");
+});
+
+test("refusals of the report endpoint have their own message", () => {
+  assert.equal(errorCode(429, "too_many_reports"), "too_many_reports");
+  assert.equal(errorCode(404, "offer_not_found"), "offer_not_found");
 });
 
 test("only Arabic is right to left", () => {

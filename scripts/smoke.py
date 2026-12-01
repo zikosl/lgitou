@@ -107,6 +107,12 @@ def main() -> int:
         status, _ = call("/api/offers/999999999")
         failures += status != 404
         print(f"unknown offer: {status}")
+
+        status, body = call("/api/today")
+        feed = json.loads(body) if status == 200 else {}
+        failures += not (status == 200 and {"day", "groups"} <= set(feed))
+        print(f"today: {status}, offers={feed.get('total_offers')}")
+        failures += call("/ar/today")[0] != 200
     finally:
         for process in reversed(processes):
             stop(process)

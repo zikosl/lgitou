@@ -9,19 +9,20 @@ written to a temporary file.
 import os
 import threading
 from collections.abc import Iterator
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
+from lguitou_api import reports
 from lguitou_api.config import REPO_ROOT, database_url
-from lguitou_api.search import images, results, settings, text
+from lguitou_api.search import images, results, settings, text, today
 from lguitou_api.search.category import CategoryGuesser
 from lguitou_api.search.embed import Embedder, EmbedderUnavailable, load_embedder
 from lguitou_api.search.nearest import nearest_images
@@ -83,6 +84,33 @@ class SearchOut(BaseModel):
 class OfferPageOut(BaseModel):
     offer: OfferOut
     other_offers: list[OfferOut]
+
+
+class FeedGroupOut(BaseModel):
+    product_id: int | None
+    sellers: int
+    offers: list[OfferOut]
+
+
+class TodayOut(BaseModel):
+    # Algiers date of the offers shown, null when the whole week is empty.
+    day: date | None
+    # False: nothing arrived today, ``day`` is an earlier one.
+    is_today: bool
+    total_groups: int
+    total_offers: int
+    groups: list[FeedGroupOut]
+    # null on the last page.
+    next_offset: int | None
+
+
+class ReportIn(BaseModel):
+    reason: Literal["price", "sold_out", "wrong_info", "scam", "removal", "other"]
+    note: Annotated[str, Field(max_length=reports.MAX_NOTE)] | None = None
+
+
+class ReportOut(BaseModel):
+    received: bool
 
 
 def offer_out(offer: results.Offer) -> OfferOut:
@@ -308,6 +336,69 @@ def offer(offer_id: int, conn: Database) -> OfferPageOut:
     return OfferPageOut(
         offer=offer_out(page[0]), other_offers=[offer_out(o) for o in page[1]]
     )
+
+
+@router.get("/today")
+def today_offers(
+    conn: Database,
+    wilaya: Annotated[int | None, Query(ge=1, le=99)] = None,
+    category: str | None = None,
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
+    limit: Annotated[int, Query(ge=1, le=today.MAX_PAGE_SIZE)] = today.PAGE_SIZE,
+) -> TodayOut:
+    """Offers published today (Algiers time), grouped by product."""
+    if category is not None and category not in settings.CATEGORY_PROMPTS:
+        raise _error(400, "bad_filter")
+    feed = today.today_feed(
+        conn, wilaya=wilaya, category=category, offset=offset, limit=limit
+    )
+    return TodayOut(
+        day=feed.day,
+        is_today=feed.is_today,
+        total_groups=feed.total_groups,
+        total_offers=feed.total_offers,
+        groups=[
+            FeedGroupOut(
+                product_id=group.product_id,
+                sellers=group.sellers,
+                offers=[offer_out(offer) for offer in group.offers],
+            )
+            for group in feed.groups
+        ],
+        next_offset=feed.next_offset,
+    )
+
+
+def _json_only(request: Request) -> None:
+    """A form of another site cannot send this content type without being allowed."""
+    kind = request.headers.get("content-type", "").partition(";")[0]
+    if kind.strip().lower() != "application/json":
+        raise _error(415, "bad_content_type")
+
+
+@router.post(
+    "/offers/{offer_id}/report", status_code=201, dependencies=[Depends(_json_only)]
+)
+def report_offer(offer_id: int, report: ReportIn, conn: Database) -> ReportOut:
+    """"Report this offer". Nothing is hidden until a person has read it."""
+    found = (
+        results.fetch_offers(conn, offers=[offer_id])
+        if 0 < offer_id < 2**63
+        else []
+    )
+    if not found:
+        raise _error(404, "offer_not_found")
+    offer = found[0]
+    try:
+        reports.add_report(
+            conn, offer.id, offer.channel_id, offer.post_url,
+            report.reason, report.note,
+        )
+    except reports.OfferNotFound:
+        raise _error(404, "offer_not_found") from None
+    except reports.TooManyReports:
+        raise _error(429, "too_many_reports") from None
+    return ReportOut(received=True)
 
 
 @router.get("/images/{key:path}", response_class=Response)

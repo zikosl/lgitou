@@ -424,6 +424,94 @@ button {
   width: 100%;
 }
 
+.today-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 20px;
+  border: 1px solid var(--main);
+  border-radius: var(--radius);
+  background: var(--card);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.report-open {
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--soft);
+  font-size: 0.85rem;
+  text-decoration: underline;
+}
+
+.report {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.report fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.report legend {
+  padding: 0;
+  font-weight: 700;
+}
+
+.report fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.report input[type="radio"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--main);
+}
+
+.report .note {
+  display: block;
+  margin: 6px 0 10px;
+  font-size: 0.9rem;
+}
+
+.report textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  font: inherit;
+  color: inherit;
+}
+
+.report .send {
+  border-color: var(--main);
+  background: var(--main);
+  color: #fff;
+  font-weight: 700;
+}
+
+.report .send:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.report-sent {
+  color: var(--main);
+  font-weight: 700;
+}
+
 .disclaimer {
   margin-top: 24px;
   padding: 12px 0 24px;

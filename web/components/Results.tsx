@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { foundAt, showAll } from "../lib/format.ts";
 import type { Dictionary, Lang } from "../lib/i18n.ts";
-import type { Group, SearchResults } from "../lib/types.ts";
+import type { Offer, SearchResults } from "../lib/types.ts";
 import { OfferCard } from "./OfferCard.tsx";
 
 const SHOWN = 3;
@@ -15,22 +15,21 @@ interface Common {
 }
 
 // One product: the same thing at different wholesalers, cheapest first.
-function ProductGroup({ lang, text, group }: Common & { group: Group }) {
+export function ProductGroup({ lang, text, offers }: Common & { offers: Offer[] }) {
   const [all, setAll] = useState(false);
-  const offers = all ? group.offers : group.offers.slice(0, SHOWN);
-  const compared = group.offers.filter((offer) => offer.price_dzd !== null).length > 1;
+  const shown = all ? offers : offers.slice(0, SHOWN);
+  const compared = offers.filter((offer) => offer.price_dzd !== null).length > 1;
   return (
     <div className="group">
-      {group.tier === 1 && <h2>{foundAt(lang, group.sellers)}</h2>}
       {compared && <p className="hint">{text.cheapestFirst}</p>}
       <ul>
-        {offers.map((offer) => (
+        {shown.map((offer) => (
           <OfferCard key={offer.id} lang={lang} text={text} offer={offer} />
         ))}
       </ul>
-      {group.offers.length > SHOWN && (
+      {offers.length > SHOWN && (
         <button type="button" className="more" aria-expanded={all} onClick={() => setAll(!all)}>
-          {all ? text.showLess : showAll(lang, group.offers.length)}
+          {all ? text.showLess : showAll(lang, offers.length)}
         </button>
       )}
     </div>
@@ -70,7 +69,8 @@ export function Results({
                 {group.tier === 4 && (category ? `${text.tier4}: ${category}` : text.tier4)}
               </h2>
             )}
-            <ProductGroup lang={lang} text={text} group={group} />
+            {group.tier === 1 && <h2>{foundAt(lang, group.sellers)}</h2>}
+            <ProductGroup lang={lang} text={text} offers={group.offers} />
           </section>
         );
       })}

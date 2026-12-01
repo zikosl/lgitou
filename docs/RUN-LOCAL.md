@@ -78,6 +78,7 @@ Terminal 3, collecteur (kol 3 swaye3, w ymsse7 li fat 60 youm):
 | Wach | URL |
 |---|---|
 | Site (3arbi) | http://127.0.0.1:3000/ar |
+| Wsel lyoum | http://127.0.0.1:3000/ar/today |
 | Français | http://127.0.0.1:3000/fr |
 | English | http://127.0.0.1:3000/en |
 | API vivante | http://127.0.0.1:8000/health |
@@ -87,6 +88,13 @@ Terminal 3, collecteur (kol 3 swaye3, w ymsse7 li fat 60 youm):
 1. F site, kteb smiya ta3 produit (3arbi, français wela darija latinie). Lazem yban offres b prix, wilaya, date, source w contact.
 2. Doz taswira (screenshot ta3 pub), 9ess 3la l produit, 9alleb.
 3. Collecteur: `data\logs\service.log` fih a3dad kol cycle. `cycle ends, ... =0` ya3ni kolchi mli7.
+
+Signalements (zr «بلّغ»): ma yekhbiw walou wa7dhom, nta tqrahom w tqarrar.
+```powershell
+.venv\Scripts\python.exe -m lguitou_api.reports                 # li meftou7in
+.venv\Scripts\python.exe -m lguitou_api.reports --handled 3     # sekker mba3d ma derrt li lazem
+.venv\Scripts\python.exe -m lguitou_api.reports --dismissed 4   # sekker bla ma dir walou
+```
 
 ## 5. Collecteur
 - Marra wa7da: `.venv\Scripts\python.exe -m lguitou_ingest.service --once`

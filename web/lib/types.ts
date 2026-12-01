@@ -42,6 +42,27 @@ export interface Group {
   offers: Offer[];
 }
 
+export interface TodayFeed {
+  // Algiers date of the offers shown, null when the whole week is empty.
+  day: string | null;
+  // False: nothing arrived today, "day" is an earlier one.
+  is_today: boolean;
+  total_groups: number;
+  total_offers: number;
+  groups: { product_id: number | null; sellers: number; offers: Offer[] }[];
+  next_offset: number | null;
+}
+
+export const REPORT_REASONS = [
+  "price",
+  "sold_out",
+  "wrong_info",
+  "scam",
+  "removal",
+  "other",
+] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
 export interface SearchResults {
   best_tier: 1 | 2 | 3 | 4 | 5;
   category: string | null;

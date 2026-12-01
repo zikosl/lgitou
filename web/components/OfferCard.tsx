@@ -7,6 +7,7 @@ import type { Offer } from "../lib/types.ts";
 import { wilaya } from "../lib/wilayas.ts";
 import { CopyButton } from "./CopyButton.tsx";
 import { Photo } from "./Photo.tsx";
+import { ReportButton } from "./ReportButton.tsx";
 
 const external = { target: "_blank", rel: "noopener noreferrer" } as const;
 
@@ -143,6 +144,7 @@ export function OfferCard({
           </a>
         )}
       </div>
+      <ReportButton text={text} offerId={offer.id} />
     </li>
   );
 }

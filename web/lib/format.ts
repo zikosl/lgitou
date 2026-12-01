@@ -134,6 +134,30 @@ export function foundAt(lang: Lang, sellers: number): string {
   return sellers <= 10 ? `لقيناه عند ${sellers} جملاجية` : `لقيناه عند ${sellers} جملاجي`;
 }
 
+// Month names as written in Algeria, not the ones of the Middle East.
+const MONTHS: Record<Lang, string[]> = {
+  ar: [
+    "جانفي", "فيفري", "مارس", "أفريل", "ماي", "جوان",
+    "جويلية", "أوت", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر",
+  ],
+  fr: [
+    "janvier", "février", "mars", "avril", "mai", "juin",
+    "juillet", "août", "septembre", "octobre", "novembre", "décembre",
+  ],
+  en: [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+  ],
+};
+
+// "1 ديسمبر" from "2026-12-01". Written by hand: no time zone can move the day.
+export function day(lang: Lang, iso: string): string {
+  const [, month, number] = iso.split("-").map(Number);
+  const name = MONTHS[lang][month - 1];
+  if (!name || !number) return iso;
+  return `${number} ${name}`;
+}
+
 export function showAll(lang: Lang, count: number): string {
   if (lang === "fr") return `Voir toutes les offres (${count})`;
   if (lang === "en") return `See all offers (${count})`;
