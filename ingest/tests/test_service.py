@@ -121,6 +121,13 @@ def test_step_output_goes_to_the_log(tmp_path, monkeypatch):
     assert len(text.splitlines()) == 2
 
 
+def test_long_lines_are_cut(tmp_path, monkeypatch):
+    child(monkeypatch, "print('x' * 5000)")
+    log = journal(tmp_path)
+    assert service.run_step(Step("collect", "x"), log) == 0
+    assert len(log.path.read_text(encoding="utf-8")) < service.MAX_LINE + 50
+
+
 def test_a_step_that_hangs_is_ended(tmp_path, monkeypatch):
     child(monkeypatch, "import time; print('started'); time.sleep(60)")
     monkeypatch.setattr(service, "STEP_TIMEOUT", 1.0)

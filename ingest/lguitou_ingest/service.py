@@ -36,6 +36,8 @@ STEP_TIMEOUT = 2 * 3600
 # Shortest pause between two cycles, when one lasted longer than the interval.
 MIN_PAUSE = 60.0
 MAX_LOG_BYTES = 5 * 1024 * 1024
+# Longest line kept from a step.
+MAX_LINE = 300
 
 # Exit code of the collector when Telegram asks for a pause.
 EXIT_RATE_LIMITED = 3
@@ -138,7 +140,8 @@ def run_step(step: Step, journal: Journal) -> int:
     try:
         for line in process.stdout:
             if line.strip():
-                journal.write(f"{step.name}| {line.rstrip()}")
+                # Photo addresses run to hundreds of characters.
+                journal.write(f"{step.name}| {line.rstrip()[:MAX_LINE]}")
         code = process.wait()
     finally:
         timer.cancel()
