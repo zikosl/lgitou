@@ -7,6 +7,7 @@ the search asks for nothing.
 import secrets
 import sys
 from collections.abc import Callable
+from dataclasses import asdict
 from datetime import datetime, timedelta
 from typing import Annotated, Literal
 
@@ -14,7 +15,16 @@ from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 
 from lguitou_api import limits
-from lguitou_api.accounts import burst, devices, otp, plans, quota, sessions, settings
+from lguitou_api.accounts import (
+    billing,
+    burst,
+    devices,
+    otp,
+    plans,
+    quota,
+    sessions,
+    settings,
+)
 from lguitou_api.http import Database, error
 
 router = APIRouter(prefix="/auth")
@@ -334,6 +344,40 @@ def me(conf: Settings, conn: Database, account: MaybeAccount) -> MeOut:
             trial_until=plan.trial_until,
             **used,
         ),
+    )
+
+
+class NextPlanOut(BaseModel):
+    code: str
+    photo_week: int
+    photo_month: int
+    name_week: int
+    name_month: int
+    # {"30": 990, "90": 2590}
+    prices: dict[int, int]
+
+
+class UpgradeOut(BaseModel):
+    current: str
+    # null at the biggest plan.
+    next: NextPlanOut | None
+    # Days chosen before the seller touches anything.
+    preselected: int
+    # null: payment is not open, no button is shown.
+    whatsapp: str | None
+
+
+@router.get("/upgrade", dependencies=[Depends(_accounts_on)])
+def upgrade(
+    conn: Database,
+    account: Annotated[sessions.Account | None, Depends(require_account)],
+) -> UpgradeOut:
+    plan, found, days = billing.upgrade(conn, account.user_id)
+    return UpgradeOut(
+        current=plan.code,
+        next=None if found is None else NextPlanOut(**asdict(found)),
+        preselected=days,
+        whatsapp=billing.whatsapp_number(),
     )
 
 

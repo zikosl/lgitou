@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from lguitou_api import reports
-from lguitou_api.accounts import quota
+from lguitou_api.accounts import quota, saved
 from lguitou_api.accounts.api import (
     Counters,
     Settings,
@@ -559,6 +559,92 @@ def report_offer(offer_id: int, report: ReportIn, conn: Database) -> ReportOut:
     except reports.TooManyReports:
         raise _error(429, "too_many_reports") from None
     return ReportOut(received=True)
+
+
+# --- Saved offers ---------------------------------------------------------------
+
+
+class SaveIn(BaseModel):
+    offer_id: Annotated[int, Field(gt=0, lt=2**63)]
+
+
+class SavedIdOut(BaseModel):
+    id: int
+
+
+class SavedOut(BaseModel):
+    id: int
+    saved_at: datetime
+    title: str | None
+    post_url: str
+    # null: the offer is no longer there. Price and contact are never copied.
+    offer: OfferOut | None
+
+
+class SavedListOut(BaseModel):
+    items: list[SavedOut]
+    # How many this plan can keep.
+    max: int
+
+
+def _user(account: Account | None) -> Account:
+    if account is None:
+        raise _error(404, "accounts_off")
+    return account
+
+
+@router.get("/saved")
+def saved_offers(account: Searcher, conn: Database) -> SavedListOut:
+    user = _user(account)
+    kept = saved.listed(conn, user.user_id)
+    live = {
+        offer.id: offer
+        for offer in results.fetch_offers(
+            conn, offers=[s.offer_id for s in kept if s.offer_id is not None]
+        )
+    }
+    return SavedListOut(
+        items=[
+            SavedOut(
+                id=s.id,
+                saved_at=s.saved_at,
+                title=s.title,
+                post_url=s.post_url,
+                offer=offer_out(live[s.offer_id]) if s.offer_id in live else None,
+            )
+            for s in kept
+        ],
+        max=current_plan(conn, user.user_id).limits.saved_max,
+    )
+
+
+@router.post("/saved", status_code=201)
+def save_offer(body: SaveIn, account: Searcher, conn: Database) -> SavedIdOut:
+    user = _user(account)
+    found = results.fetch_offers(conn, offers=[body.offer_id])
+    if not found:
+        raise _error(404, "offer_not_found")
+    offer = found[0]
+    try:
+        number = saved.save(
+            conn,
+            user.user_id,
+            offer_id=offer.id,
+            channel_id=offer.channel_id,
+            title=offer.title,
+            post_url=offer.post_url,
+            most=current_plan(conn, user.user_id).limits.saved_max,
+        )
+    except saved.SavedLimit as limit:
+        raise _error(403, "saved_limit", max=limit.most) from None
+    return SavedIdOut(id=number)
+
+
+@router.delete("/saved/{saved_id}", status_code=204)
+def forget_offer(saved_id: int, account: Searcher, conn: Database) -> None:
+    user = _user(account)
+    if not (0 < saved_id < 2**63 and saved.remove(conn, user.user_id, saved_id)):
+        raise _error(404, "saved_not_found")
 
 
 @router.get("/images/{key:path}", response_class=Response)
