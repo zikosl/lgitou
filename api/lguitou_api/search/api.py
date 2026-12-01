@@ -10,23 +10,42 @@ written to a temporary file.
 
 import os
 import threading
+from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Literal
 
 import psycopg
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from lguitou_api import reports
-from lguitou_api.accounts.api import require_account, viewer_access
-from lguitou_api.accounts.plans import EVERYTHING, Access
+from lguitou_api.accounts import quota
+from lguitou_api.accounts.api import (
+    Counters,
+    Settings,
+    UsageOut,
+    address_limit,
+    check_burst,
+    require_account,
+    usage_out,
+    viewer_access,
+)
+from lguitou_api.accounts.plans import (
+    EVERYTHING,
+    Access,
+    Plan,
+    access as plan_access,
+    current_plan,
+)
 from lguitou_api.accounts.sessions import Account
+from lguitou_api.accounts.settings import Settings as AuthSettings
 from lguitou_api.config import REPO_ROOT
 from lguitou_api.http import Database, connection, error as _error
+from lguitou_api.limits import RedisLimiter
 from lguitou_api.search import gating, images, results, settings, text, today
 from lguitou_api.search.category import CategoryGuesser
 from lguitou_api.search.embed import Embedder, EmbedderUnavailable, load_embedder
@@ -90,6 +109,10 @@ class SearchOut(BaseModel):
     similar_hidden: int = 0
     # False: the offers of a product come newest first, not cheapest first.
     cheapest_first: bool = True
+    # This search was counted in the limits of the plan.
+    counted: bool = False
+    # What is left after this search. null without accounts.
+    usage: UsageOut | None = None
 
 
 class OfferPageOut(BaseModel):
@@ -246,29 +269,113 @@ def _crop_box(values: tuple[float | None, ...]) -> images.CropBox | None:
     return images.CropBox(*values)
 
 
-def _log_search(
-    conn: psycopg.Connection,
-    account: Account | None,
+@dataclass(frozen=True)
+class Searching:
+    """One search that may run: who asks and what the plan allows."""
+
+    kind: str
+    # Both None without accounts: nothing is counted.
+    account: Account | None
+    plan: Plan | None
+    access: Access
+
+
+def _wall(plan: Plan, kind: str, used: quota.Usage) -> HTTPException:
+    """A limit of the plan is reached. The client shows when searches come back."""
+    return _error(
+        403,
+        f"quota_{used.exhausted or 'week'}",
+        kind=kind,
+        plan=plan.code,
+        usage=usage_out(used).model_dump(mode="json"),
+    )
+
+
+def _may_search(
     kind: str,
+    request: Request,
+    conf: AuthSettings,
+    conn: psycopg.Connection,
+    counters: RedisLimiter,
+    account: Account | None,
+) -> Searching:
+    """Before anything is computed: the hidden limits, then those of the plan."""
+    if account is None:
+        return Searching(kind, None, None, EVERYTHING)
+    check_burst(request, conf, conn, counters, account, kind)
+    now = quota.database_now(conn)
+    plan = current_plan(conn, account.user_id, now)
+    used = quota.usage(conn, account.user_id, plan, kind, now)
+    if used.exhausted:
+        raise _wall(plan, kind, used)
+    return Searching(kind, account, plan, plan_access(plan))
+
+
+def photo_search_allowed(
+    request: Request,
+    # First: nothing is read or loaded for a visitor without a session.
+    account: Searcher,
+    conf: Settings,
+    conn: Database,
+    counters: Counters,
+) -> Searching:
+    return _may_search("photo", request, conf, conn, counters, account)
+
+
+def name_search_allowed(
+    request: Request,
+    account: Searcher,
+    conf: Settings,
+    conn: Database,
+    counters: Counters,
+) -> Searching:
+    return _may_search("name", request, conf, conn, counters, account)
+
+
+def _finish_search(
+    conn: psycopg.Connection,
+    searching: Searching,
     query: str | None,
     category: str | None,
     found: SearchOut,
-) -> None:
-    """Statistics (zero results, categories). Nothing of a search photo."""
-    conn.execute(
-        "INSERT INTO searches (user_id, device_id, kind, query_text, category_id, "
-        "best_tier, results_count) VALUES (%s, %s, %s, %s, "
-        "(SELECT id FROM categories WHERE slug = %s), %s, %s)",
-        (
-            account.user_id if account else None,
-            account.device_id if account else None,
-            kind,
-            query,
-            category,
-            found.best_tier,
-            found.offers_count,
-        ),
-    )
+) -> SearchOut:
+    """Count the search if it showed a recent offer, and log it.
+
+    The log serves statistics (zero results, categories). Nothing of a search
+    photo is kept.
+    """
+    account, plan, kind = searching.account, searching.plan, searching.kind
+    recent = any(not offer.old for group in found.groups for offer in group.offers)
+    with conn.transaction():
+        if plan is not None and recent:
+            now = quota.database_now(conn)
+            if not quota.count(conn, account.user_id, plan, kind, now):
+                # Others took the last ones meanwhile: nothing is shown.
+                raise _wall(
+                    plan, kind, quota.usage(conn, account.user_id, plan, kind, now)
+                )
+            found.counted = True
+        conn.execute(
+            "INSERT INTO searches (user_id, device_id, kind, query_text, "
+            "category_id, best_tier, results_count, counted) VALUES (%s, %s, %s, "
+            "%s, (SELECT id FROM categories WHERE slug = %s), %s, %s, %s)",
+            (
+                account.user_id if account else None,
+                account.device_id if account else None,
+                kind,
+                query,
+                category,
+                found.best_tier,
+                found.offers_count,
+                found.counted,
+            ),
+        )
+    if plan is not None:
+        now = quota.database_now(conn)
+        found.usage = usage_out(
+            quota.usage(conn, account.user_id, plan, kind, now)
+        )
+    return found
 
 
 def _search_photo(
@@ -276,8 +383,7 @@ def _search_photo(
     engine: PhotoEngine,
     data: bytes,
     crop: tuple[float | None, ...],
-    account: Account | None,
-    access: Access,
+    searching: Searching,
 ) -> SearchOut:
     try:
         image = images.load_image(data, _crop_box(crop))
@@ -291,14 +397,14 @@ def _search_photo(
         raise _error(503, "photo_search_unavailable") from None
     hits = nearest_images(conn, vector, images.phash_bits(image))
     category = engine.guesser.guess(vector) if engine.guesser else None
+    access = searching.access
     found = search_out(
         results.photo_results(
             conn, hits, category, similar=access.similar_products
         ),
         access,
     )
-    _log_search(conn, account, "photo", None, category, found)
-    return found
+    return _finish_search(conn, searching, None, category, found)
 
 
 @router.post(
@@ -315,10 +421,9 @@ def _search_photo(
 )
 async def search_photo(
     request: Request,
-    # First: nothing is read or loaded for a visitor without a session.
-    account: Searcher,
+    # Before the model and the photo: a refused search costs nothing.
+    searching: Annotated[Searching, Depends(photo_search_allowed)],
     conn: Database,
-    access: Viewer,
     engine: Annotated[PhotoEngine, Depends(photo_engine)],
     # Crop box as fractions (0..1) of the upright photo: all four or none.
     left: float | None = None,
@@ -328,15 +433,14 @@ async def search_photo(
 ) -> SearchOut:
     data = await _photo_bytes(request)
     return await run_in_threadpool(
-        _search_photo, conn, engine, data, (left, top, width, height), account, access
+        _search_photo, conn, engine, data, (left, top, width, height), searching
     )
 
 
 @router.get("/search/text")
 def search_text(
-    account: Searcher,
+    searching: Annotated[Searching, Depends(name_search_allowed)],
     conn: Database,
-    access: Viewer,
     q: str = "",
     wilaya: Annotated[int | None, Query(ge=1, le=99)] = None,
     category: str | None = None,
@@ -355,14 +459,15 @@ def search_text(
         raise _error(400, "bad_filter")
     filters = text.Filters(wilaya, category, min_price, max_price, days)
     try:
-        found = search_out(text.text_results(conn, query, filters), access)
+        found = search_out(text.text_results(conn, query, filters), searching.access)
     except text.EmptyQuery:
         raise _error(400, "bad_query") from None
-    _log_search(conn, account, "name", query, category or found.category, found)
-    return found
+    return _finish_search(
+        conn, searching, query, category or found.category, found
+    )
 
 
-@router.get("/offers/{offer_id}")
+@router.get("/offers/{offer_id}", dependencies=[Depends(address_limit)])
 def offer(offer_id: int, conn: Database, access: Viewer) -> OfferPageOut:
     """One offer, whole for everyone. The comparison depends on the plan."""
     # Beyond bigint, PostgreSQL would answer with an error.
@@ -377,7 +482,7 @@ def offer(offer_id: int, conn: Database, access: Viewer) -> OfferPageOut:
     )
 
 
-@router.get("/today")
+@router.get("/today", dependencies=[Depends(address_limit)])
 def today_offers(
     conn: Database,
     access: Viewer,

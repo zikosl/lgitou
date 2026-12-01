@@ -181,6 +181,7 @@ def test_nothing_found_is_logged_with_tier_five(db, client):
     assert body == {
         "best_tier": 5, "category": None, "only_old": False, "offers_count": 0,
         "groups": [], "more_offers": 0, "similar_hidden": 0, "cheapest_first": True,
+        "counted": False, "usage": None,
     }
     assert db.execute("SELECT best_tier FROM searches").fetchall() == [(5,)]
 

@@ -111,7 +111,9 @@ def test_accounts_off_asks_for_nothing(db, connect):
     app.dependency_overrides.update(overrides(connect, Mailbox(), FakeLimiter()))
     try:
         visitor = new_client(origin=None)
-        assert visitor.get("/auth/me").json() == {"accounts": False, "user": None}
+        assert visitor.get("/auth/me").json() == {
+            "accounts": False, "user": None, "plan": None,
+        }
         assert visitor.get("/search/text?q=sac").status_code == 200
         answer = visitor.post("/auth/otp/request", json={"email": EMAIL})
         assert answer.json()["detail"]["code"] == "accounts_off"
@@ -135,7 +137,9 @@ def test_searching_needs_a_session(client, db):
 def test_a_made_up_cookie_is_not_a_session(client):
     client.cookies.set(accounts.COOKIE, "made-up-token")
     assert client.get("/search/text?q=sac").status_code == 401
-    assert client.get("/auth/me").json() == {"accounts": True, "user": None}
+    assert client.get("/auth/me").json() == {
+        "accounts": True, "user": None, "plan": None,
+    }
 
 
 def test_what_arrived_today_stays_open(client):

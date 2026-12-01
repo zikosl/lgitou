@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 
 from lguitou_api import limits
-from lguitou_api.accounts import devices, otp, plans, sessions, settings
+from lguitou_api.accounts import burst, devices, otp, plans, quota, sessions, settings
 from lguitou_api.http import Database, error
 
 router = APIRouter(prefix="/auth")
@@ -93,6 +93,41 @@ def viewer_access(
     return plans.access(plans.current_plan(conn, account.user_id))
 
 
+Counters = Annotated[limits.RedisLimiter, Depends(limiter)]
+
+
+def check_burst(
+    request: Request,
+    conf: settings.Settings,
+    conn,
+    counters: limits.RedisLimiter,
+    account: sessions.Account | None = None,
+    kind: str = "any",
+) -> None:
+    """The hidden limits of this request. Nothing without accounts."""
+    if not conf.accounts:
+        return
+    try:
+        burst.check(
+            conn,
+            counters,
+            # The peer of the connection: a header of the client proves nothing.
+            ip=request.client.host if request.client else "unknown",
+            user_id=account.user_id if account else None,
+            device_id=account.device_id if account else None,
+            kind=kind,
+        )
+    except burst.TooFast as refused:
+        raise error(429, "too_fast", retry_after=refused.retry_after) from None
+
+
+def address_limit(
+    request: Request, conf: Settings, conn: Database, counters: Counters
+) -> None:
+    """For endpoints open to visitors: the limit of the network address."""
+    check_burst(request, conf, conn, counters)
+
+
 def _accounts_on(conf: Settings) -> None:
     if not conf.accounts:
         raise error(404, "accounts_off")
@@ -125,10 +160,41 @@ class LoginOut(BaseModel):
     new_account: bool
 
 
+class UsageOut(BaseModel):
+    week_left: int
+    week_limit: int
+    month_left: int
+    month_limit: int
+    week_resets_at: datetime
+    month_resets_at: datetime
+
+
+class PlanOut(BaseModel):
+    code: str
+    # The end of a paid plan.
+    ends_at: datetime | None
+    # Set during the trial week.
+    trial_until: datetime | None
+    photo: UsageOut
+    name: UsageOut
+
+
 class MeOut(BaseModel):
     # False: no login, no limit (this machine only).
     accounts: bool
     user: UserOut | None
+    plan: PlanOut | None = None
+
+
+def usage_out(found: quota.Usage) -> UsageOut:
+    return UsageOut(
+        week_left=found.week_left,
+        week_limit=found.week_limit,
+        month_left=found.month_left,
+        month_limit=found.month_limit,
+        week_resets_at=found.week_resets_at,
+        month_resets_at=found.month_resets_at,
+    )
 
 
 class DeleteRequest(BaseModel):
@@ -142,7 +208,11 @@ def _email(raw: str) -> str:
     return email
 
 
-@router.post("/otp/request", status_code=202, dependencies=[Depends(_accounts_on)])
+@router.post(
+    "/otp/request",
+    status_code=202,
+    dependencies=[Depends(_accounts_on), Depends(address_limit)],
+)
 def request_code(
     body: CodeRequest,
     request: Request,
@@ -172,7 +242,9 @@ def request_code(
     return CodeSent(sent=True)
 
 
-@router.post("/otp/verify", dependencies=[Depends(_accounts_on)])
+@router.post(
+    "/otp/verify", dependencies=[Depends(_accounts_on), Depends(address_limit)]
+)
 def verify_code(
     body: CodeCheck,
     request: Request,
@@ -243,12 +315,25 @@ def logout(request: Request, response: Response, conn: Database) -> None:
 
 
 @router.get("/me")
-def me(conf: Settings, account: MaybeAccount) -> MeOut:
+def me(conf: Settings, conn: Database, account: MaybeAccount) -> MeOut:
+    """Who is signed in, with the plan and what is left of its limits."""
     if not conf.accounts or account is None:
         return MeOut(accounts=conf.accounts, user=None)
+    now = quota.database_now(conn)
+    plan = plans.current_plan(conn, account.user_id, now)
+    used = {
+        kind: usage_out(quota.usage(conn, account.user_id, plan, kind, now))
+        for kind in quota.KINDS
+    }
     return MeOut(
         accounts=True,
         user=UserOut(email=account.email, created_at=account.created_at),
+        plan=PlanOut(
+            code=plan.code,
+            ends_at=plan.ends_at,
+            trial_until=plan.trial_until,
+            **used,
+        ),
     )
 
 
