@@ -12,6 +12,15 @@ cd C:\Users\Informatics\Documents\lguitou-team
 - Node 22.18 wela akthar: `node --version`
 - Disque: khalli 2 GB fra4in 3la l a9al. RAM: sedd les programmes tqal (machine fiha 7.4 GB).
 
+## Mise à jour (ila 3andek l projet men qbel)
+```powershell
+docker compose up -d --wait
+.venv\Scripts\python.exe -m pip install -r requirements-dev.txt   # librairie jdida: redis
+.venv\Scripts\python.exe -m lguitou_api.db.migrate
+npm --prefix web run build
+```
+W zid f `.env` stour ta3 "Comptes" li ta7t, sinon l API ma tebdach.
+
 ## 1. Awel marra bark
 Ila `.env` kayen men qbel, ma t3awedch l khtwa hadi (fih les mots de passe).
 
@@ -31,6 +40,7 @@ AUTH_HMAC_KEY=<py -3.12 -c "import secrets; print(secrets.token_hex(32))">
 ```
 - `ACCOUNTS=on`: recherche tlzem compte. Tekteb email (ay wa7ed), l code (6 arqam) yban **f l terminal ta3 l API** (ma kach SMTP).
 - Bghit tjerreb bla login wela 7doud: `ACCOUNTS=off` (w `APP_ENV=local`).
+- **Daba (2026-12-01) sta3mel `ACCOUNTS=off` bach tjerreb l'app:** web ta3 T16 mazal. B `on`: 7it ta3 quota yban «كاين مشكل», w l Free yban «الأرخص في الأول» w l'ordre machi b prix. Bla zr «احفظ» w bla 3addad.
 - Ma 7attit walou: l API **ma tebdach** w tqollek 3lach (défaut = production, comptes on).
 - Redis lazem ykoun mchghoul (docker) bach yetbe3tou les codes.
 
