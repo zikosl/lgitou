@@ -5,10 +5,13 @@ export type ErrorCode = keyof Dictionary["errors"];
 
 export class SearchError extends Error {
   code: ErrorCode;
+  // What the API says besides the code.
+  detail: Record<string, unknown>;
 
-  constructor(code: ErrorCode) {
+  constructor(code: ErrorCode, detail: Record<string, unknown> = {}) {
     super(code);
     this.code = code;
+    this.detail = detail;
   }
 }
 
@@ -35,6 +38,8 @@ const KNOWN = [
   "too_many_codes",
   "email_unavailable",
   "service_unavailable",
+  "device_limit",
+  "device_accounts_limit",
 ] as const;
 
 async function call(url: string, init: RequestInit) {
@@ -46,7 +51,7 @@ async function call(url: string, init: RequestInit) {
   }
   const body = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new SearchError(errorCode(response.status, body?.detail?.code));
+    throw new SearchError(errorCode(response.status, body?.detail?.code), body?.detail);
   }
   return body;
 }

@@ -60,10 +60,22 @@ def find(conn: psycopg.Connection, token: str) -> Account | None:
     row = conn.execute(
         "SELECT u.id, u.email, u.created_at, s.id, s.device_id "
         "FROM sessions s JOIN users u ON u.id = s.user_id "
-        "WHERE s.token_hash = %s AND s.revoked_at IS NULL AND s.expires_at > now()",
+        "LEFT JOIN devices d ON d.id = s.device_id "
+        "WHERE s.token_hash = %s AND s.revoked_at IS NULL AND s.expires_at > now() "
+        "AND d.revoked_at IS NULL",
         (token_hash(token),),
     ).fetchone()
     return Account(*row) if row else None
+
+
+def keep_newest(conn: psycopg.Connection, user_id: int, most: int) -> None:
+    """Close the oldest live sessions beyond ``most``."""
+    conn.execute(
+        "UPDATE sessions SET revoked_at = now() WHERE id IN ("
+        "SELECT id FROM sessions WHERE user_id = %s AND revoked_at IS NULL "
+        "AND expires_at > now() ORDER BY created_at DESC, id DESC OFFSET %s)",
+        (user_id, most),
+    )
 
 
 def end(conn: psycopg.Connection, token: str) -> None:

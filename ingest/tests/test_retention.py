@@ -299,7 +299,8 @@ def test_the_command_prints_counts_only(rows, tmp_path, settings, capsys):
     assert dry.splitlines() == [
         "retention: posts=1 offers=2 photos=2 embeddings=2 files=2 "
         "products_deleted=0 products_reset=0 failed=0 (dry-run)",
-        "retention: accounts searches=0 otp_codes=0 sessions=0 (dry-run)",
+        "retention: accounts searches=0 otp_codes=0 sessions=0 trial_claims=0 "
+        "(dry-run)",
     ]
     assert len(rows.ids("raw_posts")) == 2
 
@@ -336,8 +337,17 @@ def test_what_is_kept_about_people_expires(db_conn):
             (str(number) * 64, user, expires, revoked),
         )
 
+    for age in ("89 days", "91 days"):
+        db_conn.execute(
+            "INSERT INTO trial_claims (email_mac, device_hash, claimed_at) "
+            "VALUES (%s, %s, now() - %s::interval)",
+            ("0" * 64, "1" * 64, age),
+        )
+
     counted = retention.purge_account_data(db_conn, dry_run=True)
-    assert counted == {"searches": 1, "otp_codes": 1, "sessions": 2}
+    assert counted == {
+        "searches": 1, "otp_codes": 1, "sessions": 2, "trial_claims": 1,
+    }
     assert retention.purge_account_data(db_conn) == counted
     assert retention.purge_account_data(db_conn) == dict.fromkeys(counted, 0)
     kept = db_conn.execute(

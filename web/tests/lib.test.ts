@@ -4,7 +4,16 @@ import { test } from "node:test";
 import { errorCode } from "../lib/api.ts";
 import { handleContact, phoneContact, postUrl } from "../lib/contact.ts";
 import { MIN_SIDE, START, cut, move, resize } from "../lib/crop.ts";
-import { age, amount, day, foundAt, minimum, perPiece, unit } from "../lib/format.ts";
+import {
+  age,
+  amount,
+  day,
+  foundAt,
+  minimum,
+  moment,
+  perPiece,
+  unit,
+} from "../lib/format.ts";
 import { DICTIONARIES, LANGS, direction } from "../lib/i18n.ts";
 import type { Offer } from "../lib/types.ts";
 import { WILAYA_COUNT, wilaya } from "../lib/wilayas.ts";
@@ -45,6 +54,13 @@ test("a day is written with the Algerian month names", () => {
 test("refusals of the report endpoint have their own message", () => {
   assert.equal(errorCode(429, "too_many_reports"), "too_many_reports");
   assert.equal(errorCode(404, "offer_not_found"), "offer_not_found");
+});
+
+test("a moment is shown on the clock of Algiers", () => {
+  // 23:30 UTC on 7 December is 00:30 on the 8th in Algiers.
+  assert.equal(moment("ar", "2026-12-07T23:30:00+00:00"), spaced("8_ديسمبر 00:30"));
+  assert.equal(moment("fr", "2026-12-08T14:05:00+01:00"), spaced("8_décembre 14:05"));
+  assert.equal(moment("en", "soon"), "");
 });
 
 test("only Arabic is right to left", () => {

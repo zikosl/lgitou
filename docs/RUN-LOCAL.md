@@ -109,6 +109,15 @@ Signalements (zr «بلّغ»): ma yekhbiw walou wa7dhom, nta tqrahom w tqarrar.
 .venv\Scripts\python.exe -m lguitou_api.reports --dismissed 4   # sekker bla ma dir walou
 ```
 
+Comptes (`ACCOUNTS=on`):
+```powershell
+.venv\Scripts\python.exe -m lguitou_api.accounts.admin show EMAIL
+.venv\Scripts\python.exe -m lguitou_api.accounts.admin grant EMAIL pro 30     # debutant | pro | business, 30 | 90, bla flous
+.venv\Scripts\python.exe -m lguitou_api.accounts.admin reset-devices EMAIL
+```
+- Free: jihaz wa7ed. Tbeddel marra f semana (ex: cookie mamsou7a). Tanya = refus b tarikh.
+- Jihaz wa7ed yhez 2 comptes. Essai 7 youm marra l kol jihaz w l kol email.
+
 ## 5. Collecteur
 - Marra wa7da: `.venv\Scripts\python.exe -m lguitou_ingest.service --once`
 - Kol 6 swaye3: `... lguitou_ingest.service --every-hours 6`

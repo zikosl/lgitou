@@ -6,5 +6,5 @@ import { DICTIONARIES, isLang } from "../../../lib/i18n.ts";
 export default async function Page({ params }: PageProps<"/[lang]/account">) {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
-  return <AccountView text={DICTIONARIES[lang]} />;
+  return <AccountView lang={lang} text={DICTIONARIES[lang]} />;
 }

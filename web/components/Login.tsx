@@ -3,15 +3,18 @@
 import { useState, type FormEvent } from "react";
 
 import { SearchError, requestCode, verifyCode, type ErrorCode } from "../lib/api.ts";
-import type { Dictionary } from "../lib/i18n.ts";
+import { moment } from "../lib/format.ts";
+import type { Dictionary, Lang } from "../lib/i18n.ts";
 import type { Login as LoggedIn } from "../lib/types.ts";
 
 // E-mail, then the code received. No password.
 export function Login({
+  lang,
   text,
   title,
   onDone,
 }: {
+  lang: Lang;
   text: Dictionary;
   title: string;
   onDone: (login: LoggedIn) => void;
@@ -20,7 +23,7 @@ export function Login({
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState<ErrorCode | null>(null);
+  const [failed, setFailed] = useState<{ code: ErrorCode; until: string } | null>(null);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -28,7 +31,12 @@ export function Login({
     try {
       await action();
     } catch (error) {
-      setFailed(error instanceof SearchError ? error.code : "generic");
+      const known = error instanceof SearchError ? error : null;
+      const until = known?.detail.available_at;
+      setFailed({
+        code: known?.code ?? "generic",
+        until: typeof until === "string" ? moment(lang, until) : "",
+      });
     } finally {
       setBusy(false);
     }
@@ -92,7 +100,13 @@ export function Login({
       )}
       {failed && (
         <p className="notice old" role="alert">
-          {text.errors[failed]}
+          {text.errors[failed.code]}
+          {failed.until && (
+            <>
+              {" "}
+              {text.login.retryFrom} <bdi>{failed.until}</bdi>.
+            </>
+          )}
         </p>
       )}
       <button

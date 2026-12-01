@@ -4,21 +4,26 @@ With ACCOUNTS=off (this machine only) nobody logs in: these endpoints say so and
 the search asks for nothing.
 """
 
+import secrets
 import sys
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 
 from lguitou_api import limits
-from lguitou_api.accounts import otp, sessions, settings
+from lguitou_api.accounts import devices, otp, plans, sessions, settings
 from lguitou_api.http import Database, error
 
 router = APIRouter(prefix="/auth")
 
 COOKIE = "lg_session"
+# Says which phone or browser this is. Kept after logout.
+DEVICE_COOKIE = "lg_device"
+# The longest that browsers keep a cookie.
+DEVICE_LIFETIME = timedelta(days=400)
 # Methods that change nothing.
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
@@ -169,20 +174,44 @@ def verify_code(
     well_formed = len(code) == otp.DIGITS and code.isascii() and code.isdigit()
     if not well_formed or not otp.verify_code(conn, conf.key, email, code):
         raise error(400, "bad_code")
-    user_id, created = sessions.user_for_email(conn, email)
-    previous = request.cookies.get(COOKIE)
-    if previous:
-        sessions.end(conn, previous)
-    token = sessions.start(conn, user_id)
-    response.set_cookie(
-        COOKIE,
-        token,
-        max_age=int(sessions.LIFETIME.total_seconds()),
-        path="/",
-        httponly=True,
-        samesite="lax",
-        secure=not conf.local,
-    )
+    device = request.cookies.get(DEVICE_COOKIE)
+    if not device or len(device) > 100:
+        device = secrets.token_urlsafe(sessions.TOKEN_BYTES)
+    device_hash = devices.keyed(conf.key, "device", device)
+    try:
+        # A refused device leaves nothing behind, not even a new account.
+        with conn.transaction():
+            devices.lock_device(conn, device_hash)
+            user_id, created = sessions.user_for_email(conn, email)
+            if created:
+                devices.claim_trial(conn, conf.key, user_id, email, device_hash)
+            limits = plans.current_plan(conn, user_id).limits
+            device_id = devices.register(conn, user_id, device_hash, limits)
+            previous = request.cookies.get(COOKIE)
+            if previous:
+                sessions.end(conn, previous)
+            token = sessions.start(conn, user_id, device_id)
+            sessions.keep_newest(conn, user_id, limits.active_sessions_max)
+    except devices.DeviceRefused as refused:
+        until = refused.available_at
+        raise error(
+            403, refused.code,
+            **({"available_at": until.isoformat()} if until else {}),
+        ) from None
+
+    def keep(name: str, value: str, lifetime: timedelta) -> None:
+        response.set_cookie(
+            name,
+            value,
+            max_age=int(lifetime.total_seconds()),
+            path="/",
+            httponly=True,
+            samesite="lax",
+            secure=not conf.local,
+        )
+
+    keep(COOKIE, token, sessions.LIFETIME)
+    keep(DEVICE_COOKIE, device, DEVICE_LIFETIME)
     account = sessions.find(conn, token)
     return LoginOut(
         user=UserOut(email=account.email, created_at=account.created_at),

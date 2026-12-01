@@ -9,11 +9,11 @@ import {
   logout,
   type ErrorCode,
 } from "../lib/api.ts";
-import type { Dictionary } from "../lib/i18n.ts";
+import type { Dictionary, Lang } from "../lib/i18n.ts";
 import type { Me } from "../lib/types.ts";
 import { Login } from "./Login.tsx";
 
-export function AccountView({ text }: { text: Dictionary }) {
+export function AccountView({ lang, text }: { lang: Lang; text: Dictionary }) {
   const [me, setMe] = useState<Me | null>(null);
   const [failed, setFailed] = useState<ErrorCode | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -60,7 +60,12 @@ export function AccountView({ text }: { text: Dictionary }) {
       {!me && !failed && <p className="loading">{text.account.loading}</p>}
       {me && !me.accounts && <p className="notice">{text.account.off}</p>}
       {me?.accounts && !me.user && (
-        <Login text={text} title={text.account.signIn} onDone={() => void load()} />
+        <Login
+          lang={lang}
+          text={text}
+          title={text.account.signIn}
+          onDone={() => void load()}
+        />
       )}
       {me?.user && (
         <>

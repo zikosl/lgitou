@@ -135,6 +135,7 @@ export function SearchApp({ lang, text }: { lang: Lang; text: Dictionary }) {
         {state.status === "error" && state.code === "auth_required" && (
           // The photo or the words stay in memory: the search goes on by itself.
           <Login
+            lang={lang}
             text={text}
             title={text.login.title}
             onDone={() => again.current && void run(again.current, kind)}

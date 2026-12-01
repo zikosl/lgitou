@@ -189,6 +189,7 @@ _ACCOUNT_DATA = (
         "expires_at < %(now)s - interval '1 day' "
         "OR revoked_at < %(now)s - interval '1 day'",
     ),
+    ("trial_claims", "claimed_at < %(now)s - interval '90 days'"),
 )
 
 

@@ -158,6 +158,35 @@ export function day(lang: Lang, iso: string): string {
   return `${number} ${name}`;
 }
 
+// The clock of Algiers, whatever the phone is set to.
+const ALGIERS = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Africa/Algiers",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+function algiers(iso: string) {
+  const instant = new Date(iso);
+  if (Number.isNaN(instant.getTime())) return null;
+  const parts = Object.fromEntries(
+    ALGIERS.formatToParts(instant).map((part) => [part.type, part.value]),
+  );
+  return {
+    date: `${parts.year}-${parts.month}-${parts.day}`,
+    time: `${parts.hour}:${parts.minute}`,
+  };
+}
+
+// "8 ديسمبر 14:30", the date and hour in Algiers. Empty when not a date.
+export function moment(lang: Lang, iso: string): string {
+  const local = algiers(iso);
+  return local ? `${day(lang, local.date)} ${local.time}` : "";
+}
+
 export function showAll(lang: Lang, count: number): string {
   if (lang === "fr") return `Voir toutes les offres (${count})`;
   if (lang === "en") return `See all offers (${count})`;

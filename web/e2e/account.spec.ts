@@ -117,6 +117,27 @@ test("the account page signs in, out and deletes after a confirmation", async ({
   });
 });
 
+test("a refused device says from when to try again", async ({ page }) => {
+  await api(page);
+  await page.route("**/api/auth/otp/verify", (route) =>
+    route.fulfill({
+      status: 403,
+      json: {
+        detail: { code: "device_limit", available_at: "2026-12-08T13:30:00+00:00" },
+      },
+    }),
+  );
+  await page.goto("/ar/account");
+  await page.getByLabel("الإيمايل تاعك").fill(EMAIL);
+  await page.getByRole("button", { name: "ابعثلي الكود" }).click();
+  await page.getByLabel("الكود (6 أرقام)").fill("123456");
+  await page.getByRole("button", { name: "ادخل", exact: true }).click();
+
+  const refused = page.locator('.login [role="alert"]');
+  await expect(refused).toContainText("محلول في جهاز آخر");
+  await expect(refused).toContainText("8 ديسمبر 14:30");
+});
+
 test("a copy without accounts says so", async ({ page }) => {
   await page.route("**/api/auth/me", (route) =>
     route.fulfill({ json: { accounts: false, user: null } }),
