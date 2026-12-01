@@ -28,6 +28,8 @@ customer-voice محاكاة، ماشي زبائن حقيقيين. والـ juris
 
 ## تشغيل المشروع
 
+Bach tjerreb l'app f l PC (commandes w URL): [docs/RUN-LOCAL.md](docs/RUN-LOCAL.md).
+
 المجلدات: `api/` (FastAPI وقاعدة البيانات)، `ingest/` (جمع البوستات)، `web/` (الواجهة، من بعد)، `infra/` (إعدادات السيرفر).
 
 تستحق: Docker Desktop (يكون محلول) و Python 3.12. الأمر `make` ماشي لازم.
@@ -122,7 +124,7 @@ py -3.12 --version
 - النتيجة (exit code): `0` مليح، `1` كاين مشكل (اقرا الرسائل)، `2` الأمر غالط، `3` Telegram طلب منا نستناو.
 - إذا طلعت `FLOOD`، ما تمسحش `data\collector_cooldown` وما تعاودش حتى يفوت الوقت.
 - إذا طلعت `gap`، عاود بـ `--max-pages 20`.
-- الأمر يخدم مرة وحدة ويحبس. التشغيل التلقائي كل 10 دقايق ما زال ما تركبش.
+- الأمر يخدم مرة وحدة ويحبس. Collecteur periodique (retention, collecte, extraction, index) kol 3 swaye3: `.venv\Scripts\python.exe -m lguitou_ingest.service`. Tafassil: [docs/RUN-LOCAL.md](docs/RUN-LOCAL.md).
 
 ### Extraction (post → offre)
 
