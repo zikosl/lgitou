@@ -139,7 +139,7 @@ def test_the_endpoint_gives_the_contact_of_every_offer(client, db, catalog):
 def test_the_endpoint_on_an_empty_catalog(client):
     assert client.get("/today").json() == {
         "day": None, "is_today": False, "total_groups": 0, "total_offers": 0,
-        "groups": [], "next_offset": None,
+        "groups": [], "next_offset": None, "limited": False, "cheapest_first": True,
     }
 
 

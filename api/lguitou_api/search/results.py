@@ -102,6 +102,8 @@ class Results:
     only_old: bool = False
     # Category listed at tier 4.
     category: str | None = None
+    # Close and similar products found but not part of this plan (photo search).
+    similar_hidden: int = 0
 
 
 def tier_of(
@@ -293,11 +295,13 @@ def photo_results(
     category: str | None = None,
     thresholds: settings.Thresholds = settings.DEFAULT_THRESHOLDS,
     as_of: datetime | None = None,
+    similar: bool = True,
 ) -> Results:
     """The result page of a photo search.
 
     ``hits`` come from nearest_images. ``category`` is the guess for the search
-    photo, used only when no photo is similar enough.
+    photo, used only when no photo is similar enough. ``similar=False`` keeps the
+    same product only (tier 1) and counts the close and similar ones left out.
     """
     # Several photos per offer: keep the best of each.
     best: dict[int, tuple[Tier, float]] = {}
@@ -330,9 +334,17 @@ def photo_results(
                 )
             )
         found = page(groups)
+        if not similar:
+            # Counted as the plan that sees them would show them.
+            hidden = sum(g.tier > Tier.SAME_PRODUCT for g in found.groups)
+            exact = page([g for g in groups if g.tier == Tier.SAME_PRODUCT])
+            return replace(exact, similar_hidden=hidden)
         if found.groups:
             return found
 
+    # A category listing is a kind of similar products too.
+    if not similar:
+        return Results(Tier.NOT_FOUND)
     return category_results(conn, category, as_of)
 
 

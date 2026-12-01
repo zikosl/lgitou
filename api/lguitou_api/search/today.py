@@ -10,7 +10,7 @@ from datetime import date, datetime
 
 import psycopg
 
-from lguitou_api.search import results
+from lguitou_api.search import gating, results
 
 TIMEZONE = "Africa/Algiers"
 # How far back the replacement day may be.
@@ -79,8 +79,13 @@ def today_feed(
     offset: int = 0,
     limit: int = PAGE_SIZE,
     as_of: datetime | None = None,
+    offers_per_product: int | None = None,
 ) -> Feed:
-    """One page of the latest day. ``as_of`` is for tests."""
+    """One page of the latest day. ``as_of`` is for tests.
+
+    ``offers_per_product``: the newest ones only, newest first (plans without the
+    comparison).
+    """
     values = {
         **results._visible_values(as_of),
         "wilaya": wilaya,
@@ -104,6 +109,14 @@ def today_feed(
         reverse=True,
     )
     shown = tuple(groups[offset : offset + limit])
+    if offers_per_product is not None:
+        shown = tuple(
+            FeedGroup(
+                group.product_id,
+                gating.newest_first(group.offers)[:offers_per_product],
+            )
+            for group in shown
+        )
     end = offset + len(shown)
     return Feed(
         day,

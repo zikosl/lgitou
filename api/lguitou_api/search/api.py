@@ -22,11 +22,12 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from lguitou_api import reports
-from lguitou_api.accounts.api import require_account
+from lguitou_api.accounts.api import require_account, viewer_access
+from lguitou_api.accounts.plans import EVERYTHING, Access
 from lguitou_api.accounts.sessions import Account
 from lguitou_api.config import REPO_ROOT
 from lguitou_api.http import Database, connection, error as _error
-from lguitou_api.search import images, results, settings, text, today
+from lguitou_api.search import gating, images, results, settings, text, today
 from lguitou_api.search.category import CategoryGuesser
 from lguitou_api.search.embed import Embedder, EmbedderUnavailable, load_embedder
 from lguitou_api.search.nearest import nearest_images
@@ -83,11 +84,19 @@ class SearchOut(BaseModel):
     only_old: bool
     offers_count: int
     groups: list[GroupOut]
+    # Offers of these results that a paid plan would show too.
+    more_offers: int = 0
+    # Close and similar products found by a photo search, not part of the plan.
+    similar_hidden: int = 0
+    # False: the offers of a product come newest first, not cheapest first.
+    cheapest_first: bool = True
 
 
 class OfferPageOut(BaseModel):
     offer: OfferOut
     other_offers: list[OfferOut]
+    # Other offers of the product, not shown without the comparison.
+    more_offers: int = 0
 
 
 class FeedGroupOut(BaseModel):
@@ -106,6 +115,9 @@ class TodayOut(BaseModel):
     groups: list[FeedGroupOut]
     # null on the last page.
     next_offset: int | None
+    # True: the plan shows the first products only, total_groups says how many.
+    limited: bool = False
+    cheapest_first: bool = True
 
 
 class ReportIn(BaseModel):
@@ -144,7 +156,9 @@ def offer_out(offer: results.Offer) -> OfferOut:
     )
 
 
-def search_out(found: results.Results) -> SearchOut:
+def search_out(found: results.Results, access: Access = EVERYTHING) -> SearchOut:
+    """The answer of a search, cut to what ``access`` shows."""
+    found, more = gating.cut(found, access)
     groups = [
         GroupOut(
             tier=group.tier,
@@ -161,6 +175,9 @@ def search_out(found: results.Results) -> SearchOut:
         only_old=found.only_old,
         offers_count=sum(len(group.offers) for group in groups),
         groups=groups,
+        more_offers=more,
+        similar_hidden=found.similar_hidden,
+        cheapest_first=access.comparison,
     )
 
 
@@ -201,6 +218,7 @@ def image_storage(root: Annotated[Path, Depends(images_dir)]) -> Storage:
 
 
 Searcher = Annotated[Account | None, Depends(require_account)]
+Viewer = Annotated[Access, Depends(viewer_access)]
 
 
 # --- Endpoints ------------------------------------------------------------------
@@ -228,11 +246,38 @@ def _crop_box(values: tuple[float | None, ...]) -> images.CropBox | None:
     return images.CropBox(*values)
 
 
+def _log_search(
+    conn: psycopg.Connection,
+    account: Account | None,
+    kind: str,
+    query: str | None,
+    category: str | None,
+    found: SearchOut,
+) -> None:
+    """Statistics (zero results, categories). Nothing of a search photo."""
+    conn.execute(
+        "INSERT INTO searches (user_id, device_id, kind, query_text, category_id, "
+        "best_tier, results_count) VALUES (%s, %s, %s, %s, "
+        "(SELECT id FROM categories WHERE slug = %s), %s, %s)",
+        (
+            account.user_id if account else None,
+            account.device_id if account else None,
+            kind,
+            query,
+            category,
+            found.best_tier,
+            found.offers_count,
+        ),
+    )
+
+
 def _search_photo(
     conn: psycopg.Connection,
     engine: PhotoEngine,
     data: bytes,
     crop: tuple[float | None, ...],
+    account: Account | None,
+    access: Access,
 ) -> SearchOut:
     try:
         image = images.load_image(data, _crop_box(crop))
@@ -246,13 +291,13 @@ def _search_photo(
         raise _error(503, "photo_search_unavailable") from None
     hits = nearest_images(conn, vector, images.phash_bits(image))
     category = engine.guesser.guess(vector) if engine.guesser else None
-    found = search_out(results.photo_results(conn, hits, category))
-    # Statistics only (zero results, categories). Nothing of the photo.
-    conn.execute(
-        "INSERT INTO searches (kind, category_id, best_tier, results_count) VALUES "
-        "('photo', (SELECT id FROM categories WHERE slug = %s), %s, %s)",
-        (category, found.best_tier, found.offers_count),
+    found = search_out(
+        results.photo_results(
+            conn, hits, category, similar=access.similar_products
+        ),
+        access,
     )
+    _log_search(conn, account, "photo", None, category, found)
     return found
 
 
@@ -273,6 +318,7 @@ async def search_photo(
     # First: nothing is read or loaded for a visitor without a session.
     account: Searcher,
     conn: Database,
+    access: Viewer,
     engine: Annotated[PhotoEngine, Depends(photo_engine)],
     # Crop box as fractions (0..1) of the upright photo: all four or none.
     left: float | None = None,
@@ -282,7 +328,7 @@ async def search_photo(
 ) -> SearchOut:
     data = await _photo_bytes(request)
     return await run_in_threadpool(
-        _search_photo, conn, engine, data, (left, top, width, height)
+        _search_photo, conn, engine, data, (left, top, width, height), account, access
     )
 
 
@@ -290,6 +336,7 @@ async def search_photo(
 def search_text(
     account: Searcher,
     conn: Database,
+    access: Viewer,
     q: str = "",
     wilaya: Annotated[int | None, Query(ge=1, le=99)] = None,
     category: str | None = None,
@@ -308,32 +355,32 @@ def search_text(
         raise _error(400, "bad_filter")
     filters = text.Filters(wilaya, category, min_price, max_price, days)
     try:
-        found = search_out(text.text_results(conn, query, filters))
+        found = search_out(text.text_results(conn, query, filters), access)
     except text.EmptyQuery:
         raise _error(400, "bad_query") from None
-    conn.execute(
-        "INSERT INTO searches (kind, query_text, category_id, best_tier, "
-        "results_count) VALUES ('name', %s, "
-        "(SELECT id FROM categories WHERE slug = %s), %s, %s)",
-        (query, category or found.category, found.best_tier, found.offers_count),
-    )
+    _log_search(conn, account, "name", query, category or found.category, found)
     return found
 
 
 @router.get("/offers/{offer_id}")
-def offer(offer_id: int, conn: Database) -> OfferPageOut:
+def offer(offer_id: int, conn: Database, access: Viewer) -> OfferPageOut:
+    """One offer, whole for everyone. The comparison depends on the plan."""
     # Beyond bigint, PostgreSQL would answer with an error.
     page = results.offer_page(conn, offer_id) if 0 < offer_id < 2**63 else None
     if page is None:
         raise _error(404, "offer_not_found")
+    others = page[1] if access.comparison else ()
     return OfferPageOut(
-        offer=offer_out(page[0]), other_offers=[offer_out(o) for o in page[1]]
+        offer=offer_out(page[0]),
+        other_offers=[offer_out(o) for o in others],
+        more_offers=len(page[1]) - len(others),
     )
 
 
 @router.get("/today")
 def today_offers(
     conn: Database,
+    access: Viewer,
     wilaya: Annotated[int | None, Query(ge=1, le=99)] = None,
     category: str | None = None,
     offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
@@ -342,9 +389,22 @@ def today_offers(
     """Offers published today (Algiers time), grouped by product."""
     if category is not None and category not in settings.CATEGORY_PROMPTS:
         raise _error(400, "bad_filter")
+    # Without them, filters would walk past the limit of the free feed.
+    if not access.today_filters and (wilaya is not None or category is not None):
+        raise _error(403, "plan_required")
+    if access.today_limit is not None:
+        if offset:
+            raise _error(403, "plan_required")
+        limit = min(limit, access.today_limit)
     feed = today.today_feed(
-        conn, wilaya=wilaya, category=category, offset=offset, limit=limit
+        conn,
+        wilaya=wilaya,
+        category=category,
+        offset=offset,
+        limit=limit,
+        offers_per_product=None if access.comparison else access.offers_per_search,
     )
+    limited = access.today_limit is not None and feed.next_offset is not None
     return TodayOut(
         day=feed.day,
         is_today=feed.is_today,
@@ -358,7 +418,9 @@ def today_offers(
             )
             for group in feed.groups
         ],
-        next_offset=feed.next_offset,
+        next_offset=None if limited else feed.next_offset,
+        limited=limited,
+        cheapest_first=access.comparison,
     )
 
 

@@ -104,6 +104,19 @@ _FREE = f"""
 """
 
 
+def visitor_access(conn: psycopg.Connection) -> Access:
+    """What someone without an account sees: the free plan, without its trial."""
+    row = conn.execute(
+        f"SELECT {_COLUMNS} FROM plan_entitlements e "
+        "WHERE plan_code = 'free' AND effective_from <= now() "
+        "ORDER BY version DESC LIMIT 1"
+    ).fetchone()
+    if row is None:
+        raise LookupError("no free plan in force")
+    now = datetime.now(timezone.utc)
+    return access(Plan("free", Limits(*row), 0, now, None, None))
+
+
 def current_plan(
     conn: psycopg.Connection, user_id: int, now: datetime | None = None
 ) -> Plan:

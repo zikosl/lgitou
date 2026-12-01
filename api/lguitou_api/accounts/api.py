@@ -82,6 +82,17 @@ def require_account(conf: Settings, account: MaybeAccount) -> sessions.Account |
     return account
 
 
+def viewer_access(
+    conf: Settings, conn: Database, account: MaybeAccount
+) -> plans.Access:
+    """What the answers to this visitor may show."""
+    if not conf.accounts:
+        return plans.EVERYTHING
+    if account is None:
+        return plans.visitor_access(conn)
+    return plans.access(plans.current_plan(conn, account.user_id))
+
+
 def _accounts_on(conf: Settings) -> None:
     if not conf.accounts:
         raise error(404, "accounts_off")
