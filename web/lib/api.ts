@@ -1,5 +1,6 @@
 import type { Dictionary } from "./i18n.ts";
 import type {
+  AlertList,
   Login,
   Me,
   ReportReason,
@@ -56,6 +57,11 @@ const KNOWN = [
   "plan_required",
   "saved_not_found",
   "accounts_off",
+  "alert_limit",
+  "alert_not_found",
+  "consent_required",
+  "bot_not_set",
+  "empty_query",
 ] as const;
 
 async function call(url: string, init: RequestInit) {
@@ -161,6 +167,33 @@ export async function saveOffer(offerId: number): Promise<number> {
 
 export async function forgetOffer(savedId: number): Promise<void> {
   await call(`/api/search/saved/${savedId}`, { method: "DELETE" });
+}
+
+export async function fetchAlerts(): Promise<AlertList> {
+  const body = await call("/api/search/alerts", { method: "GET" });
+  if (!body || !Array.isArray(body.items)) throw new SearchError("generic");
+  return body as AlertList;
+}
+
+export async function createAlert(query: string): Promise<void> {
+  await post("/api/search/alerts", { query });
+}
+
+export async function deleteAlert(id: number): Promise<void> {
+  await call(`/api/search/alerts/${id}`, { method: "DELETE" });
+}
+
+// consent comes from the checkbox: without it the API refuses (422).
+export async function linkTelegram(consent: boolean): Promise<string> {
+  const body = await post("/api/search/telegram/link", { consent });
+  if (typeof body?.url !== "string" || !body.url.startsWith("https://t.me/")) {
+    throw new SearchError("generic");
+  }
+  return body.url;
+}
+
+export async function unlinkTelegram(): Promise<void> {
+  await call("/api/search/telegram/link", { method: "DELETE" });
 }
 
 export async function sendReport(

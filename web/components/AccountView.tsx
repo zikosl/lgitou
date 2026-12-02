@@ -104,6 +104,9 @@ export function AccountView({ lang, text }: { lang: Lang; text: Dictionary }) {
           <p>
             <Link href={`/${lang}/saved`}>{text.saved.link}</Link>
           </p>
+          <p>
+            <Link href={`/${lang}/alerts`}>{text.alerts.link}</Link>
+          </p>
           <button type="button" disabled={busy} onClick={() => void leave(logout)}>
             {text.account.logout}
           </button>

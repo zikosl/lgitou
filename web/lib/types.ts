@@ -131,6 +131,18 @@ export interface Saved {
   offer: Offer | null;
 }
 
+export interface AlertItem {
+  id: number;
+  query: string;
+  created_at: string;
+}
+
+export interface AlertList {
+  items: AlertItem[];
+  max: number;
+  telegram: "none" | "pending" | "active";
+}
+
 export interface SavedList {
   items: Saved[];
   max: number;

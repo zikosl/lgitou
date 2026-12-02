@@ -297,6 +297,9 @@ test("API errors become messages", () => {
   assert.equal(errorCode(413, undefined), "file_too_large");
   assert.equal(errorCode(503, "photo_search_unavailable"), "photo_search_unavailable");
   assert.equal(errorCode(500, "database_unavailable"), "generic");
+  assert.equal(errorCode(403, "alert_limit"), "alert_limit");
+  assert.equal(errorCode(422, "consent_required"), "consent_required");
+  assert.equal(errorCode(503, "bot_not_set"), "bot_not_set");
 });
 
 test("wilayas", () => {
