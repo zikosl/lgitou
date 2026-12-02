@@ -7,10 +7,40 @@ versioned price rows. The payment page is a later task.
 import os
 import re
 from dataclasses import dataclass
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import psycopg
 
 from lguitou_api.accounts import plans
+
+
+# Decision 0001: price lock for the first 300 payers, or until 2027-03-31.
+FOUNDING_LIMIT = 300
+FOUNDING_UNTIL = datetime(2027, 4, 1, tzinfo=ZoneInfo("Africa/Algiers"))
+
+
+@dataclass(frozen=True)
+class Founding:
+    open: bool
+    taken: int
+    limit: int
+    until: str  # last day, ISO date
+
+
+def founding_status(conn: psycopg.Connection, now: datetime | None = None) -> Founding:
+    """Real count of people who paid (grants do not count). Never invented."""
+    taken = conn.execute(
+        "SELECT count(DISTINCT owner_user_id) FROM subscriptions "
+        "WHERE source = 'paid' AND owner_user_id IS NOT NULL"
+    ).fetchone()[0]
+    now = now or datetime.now(FOUNDING_UNTIL.tzinfo)
+    return Founding(
+        open=taken < FOUNDING_LIMIT and now < FOUNDING_UNTIL,
+        taken=taken,
+        limit=FOUNDING_LIMIT,
+        until="2027-03-31",
+    )
 
 
 @dataclass(frozen=True)

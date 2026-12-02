@@ -382,6 +382,19 @@ def upgrade(
     )
 
 
+class FoundingOut(BaseModel):
+    open: bool
+    taken: int
+    limit: int
+    until: str
+
+
+@router.get("/founding", dependencies=[Depends(_accounts_on)])
+def founding(conn: Database) -> FoundingOut:
+    """Public: how many founding places are really taken."""
+    return FoundingOut(**asdict(billing.founding_status(conn)))
+
+
 events_router = APIRouter()
 
 

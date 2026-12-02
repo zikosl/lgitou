@@ -98,6 +98,14 @@ export interface Me {
   plan?: PlanInfo | null;
 }
 
+// Real count of payers; the lock ends at the limit or on `until`.
+export interface Founding {
+  open: boolean;
+  taken: number;
+  limit: number;
+  until: string;
+}
+
 export interface Upgrade {
   current: PlanCode;
   // null at the biggest plan.

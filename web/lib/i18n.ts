@@ -139,6 +139,8 @@ const ar = {
     top: "راك في أكبر باقة.",
     manual: "الخلاص يتكمّل في واتساب، وإحنا نفعّلولك الباقة يدويا.",
     closed: "الخلاص ما محلولش دروك.",
+    founding:
+      "سعر المؤسسين: اللي يخلّص قبل {until} (ولا من أول {limit}) يبقى سعرو ثابت. لحد الآن خلّصو {taken}.",
     searches: "بحث",
     devicesOne: "باقتك تخدم في جهاز واحد.",
     devicesTwo: "باقتك تخدم في جهازين.",
@@ -360,6 +362,8 @@ const fr: Dictionary = {
     top: "Tu es déjà sur le plus grand forfait.",
     manual: "Le paiement se finit sur WhatsApp, et on active le forfait à la main.",
     closed: "Le paiement n'est pas ouvert pour le moment.",
+    founding:
+      "Prix fondateurs : celui qui paie avant le {until} (ou parmi les {limit} premiers) garde son prix. Déjà payé : {taken}.",
     searches: "recherches",
     devicesOne: "Ton forfait fonctionne sur un seul appareil.",
     devicesTwo: "Ton forfait fonctionne sur deux appareils.",
@@ -579,6 +583,8 @@ const en: Dictionary = {
     top: "You are already on the biggest plan.",
     manual: "Payment is finished on WhatsApp, and we turn the plan on by hand.",
     closed: "Payment is not open right now.",
+    founding:
+      "Founding price: whoever pays before {until} (or among the first {limit}) keeps that price. Paid so far: {taken}.",
     searches: "searches",
     devicesOne: "Your plan works on one device.",
     devicesTwo: "Your plan works on two devices.",

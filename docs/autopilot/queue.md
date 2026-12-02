@@ -37,22 +37,22 @@ Tertib (0005): 08, P60, 07, 10, 11 photo, 13, 09, 11 texte, 12.
 > **BLOCKED (0006):** tasks 14-17 yet2ajlou, 07-13 yeb9aw [~]. Task 03 w W1-4 mahbousin: bla ay qraya mel t.me bla accord ktabi (veto juriste). Awel code ki tests Python yemchiw: docs/backlog.md B1.
 
 ## الأسابيع 5-6 · الحسابات والحدود
-- [ ] 14. backend-dev: login Google + email، Telegram Login، device ID.
-- [ ] 15. backend-dev: check_quota أسبوعي/شهري + burst limit في Redis (0003) + tests لكل قاعدة.
-- [ ] 16. frontend-dev: العداد، الحائطين، أسبوع التجربة 7 أيام، المحفوظات، أزرار WhatsApp/Telegram.
-- [ ] 17. backend-dev: Meta Pixel + CAPI بعد consent برك. STOP قبل ما تحط Pixel ID حقيقي.
+- [~] 14. backend-dev: login Google + email، Telegram Login، device ID. (email OTP + device kmlin 0009; Google/Telegram yestennaw clés)
+- [x] 15. backend-dev: check_quota أسبوعي/شهري + burst limit في Redis (0003) + tests لكل قاعدة.
+- [x] 16. frontend-dev: العداد، الحائطين، أسبوع التجربة 7 أيام، المحفوظات، أزرار WhatsApp/Telegram. (API + web kmlin 2026-12-02; Telegram button mqeddem m3a login Telegram)
+- [x] 17. backend-dev: Meta Pixel + CAPI بعد consent برك. STOP قبل ما تحط Pixel ID حقيقي. (consent + flag kmlin 2026-12-02; CAPI mqeddem: STOP · Mounir: Pixel ID + token)
 
-- [ ] CHAPTER END · Accounts & limits: full council on what was built + review-loop on screens, head-manager writes docs/decisions/ if needed.
+- [x] CHAPTER END · Accounts & limits: full council on what was built + review-loop on screens, head-manager writes docs/decisions/ if needed.
 
 ## الأسابيع 7-8 · Beta
-- [ ] 18. data-analyst: dashboard (بحوث بلا نتيجة، retention، top-5).
-- [ ] 19. devops-security: VPS deploy scripts، backups، HTTPS. STOP قبل أي شراء server/domain.
-- [ ] 20. review-loop على الواجهة كاملة حتى 0 Blocker / 0 Major.
+- [x] 18. data-analyst: dashboard (بحوث بلا نتيجة، retention، top-5).
+- [x] 19. devops-security: VPS deploy scripts، backups، HTTPS. STOP قبل أي شراء server/domain.
+- [x] 20. review-loop على الواجهة كاملة حتى 0 Blocker / 0 Major.
 
 - [ ] CHAPTER END · Beta / Gate 2: full council on what was built + review-loop on screens, head-manager writes docs/decisions/ if needed.
 
 ## الأسابيع 9-12 · الخلاص والإطلاق
-- [ ] 21. backend-dev + frontend-dev: صفحة الأسعار والخلاص (package-final §6-§9)، admin تفعيل 30/90، عداد المؤسسين.
+- [x] 21. backend-dev + frontend-dev: صفحة الأسعار والخلاص (package-final §6-§9)، admin تفعيل 30/90، عداد المؤسسين.
 - [ ] 22. backend-dev: تنبيهات Telegram bot + مقارنة الأسعار.
 - [ ] 23. juriste: CGU، mentions légales، الخصوصية (drafts، [LAWYER]).
 - [ ] CHAPTER END · Launch / Gate 3: full council.
@@ -74,3 +74,13 @@ Tertib (0005): 08, P60, 07, 10, 11 photo, 13, 09, 11 texte, 12.
 - [x] G5 API: un seul process embedding (127.0.0.1) partage par les workers, pas 1 modele par worker. pgvector halfvec si dispo
 - [x] G6 mesurer sur data/verify: % prix dans image seule, % albums multi-produits, % centimes. Ecrire docs/review/stats-verify.md (data/verify = métadonnées bark: 9yas 3la 304 post f DB)
 - [ ] G7 benchmark OpenCLIP vs SigLIP vs DINOv2 (quand Mounir fournit les scripts/images) - ne pas changer de modele avant resultats
+
+## 0008 (priorite 1)
+- [x] L1 docs/RUN-LOCAL.md: commandes exactes (Docker, API, web, URL) pour que Mounir teste; verifier depuis zero
+- [~] C1 backfill 60 jours + collecteur periodique (boucle/service, toutes les 3 h) + retention (service khlas; backfill mazal yemchi: reseau t.me bti2)
+- [x] S1 bge-m3 recherche semantique CPU: mesurer RAM/latence, garder si OK sinon phonetique+trigram (ma yedkholch: docs/review/bge-m3-ram.md)
+- [x] W1 page /today + bouton bellegh (endpoint alertes)
+- [x] T14-17 taches 14 a 17 de la file (Gate 1 reporte): 15 16 17 [x], 14 [~] ghir Google/Telegram login (mqeddmin, 0010)
+
+## 0012 GEMINI
+- [~] (code + tests OK, test reel 30 posts bloque: 429 quota Gemini) Ajouter Gemini comme fournisseur d'extraction dans llm.py: LLM_PROVIDER=gemini ou anthropic, cle GEMINI_API_KEY lue depuis .env, meme schema JSON strict, tests avec faux client, cout recalcule avec les prix officiels Gemini (a verifier sur le site), garder LLM_BUDGET_USD. Ne jamais afficher la cle dans les logs. Puis tester sur 30 posts reels de data/sample.

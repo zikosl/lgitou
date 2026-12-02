@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { fetchUpgrade } from "../lib/api.ts";
+import { fetchFounding, fetchUpgrade } from "../lib/api.ts";
 import { sendEvent } from "../lib/events.ts";
 import { amount, fill } from "../lib/format.ts";
 import { PAYEE_NAME } from "../lib/payee.ts";
 import { gains } from "../lib/perks.ts";
 import { track } from "../lib/track.ts";
 import type { Dictionary, Lang } from "../lib/i18n.ts";
-import type { Upgrade } from "../lib/types.ts";
+import type { Founding, Upgrade } from "../lib/types.ts";
 import { TermsSummary } from "./TermsSummary.tsx";
 
 // The plan above the current one, and the WhatsApp message that asks for it.
@@ -29,8 +29,14 @@ export function UpgradePanel({
   // The WhatsApp link opens only after the terms were read.
   const [agreed, setAgreed] = useState(false);
 
+  const [founding, setFounding] = useState<Founding | null>(null);
+
   useEffect(() => {
     let alive = true;
+    // A failed call just hides the line: no number is ever guessed.
+    fetchFounding()
+      .then((found) => alive && setFounding(found))
+      .catch(() => {});
     fetchUpgrade()
       .then((found) => {
         if (!alive) return;
@@ -83,6 +89,15 @@ export function UpgradePanel({
             ))}
           </ul>
         </>
+      )}
+      {founding?.open && (
+        <p className="hint founding">
+          {fill(text.plan.founding, {
+            until: founding.until,
+            limit: founding.limit,
+            taken: founding.taken,
+          })}
+        </p>
       )}
       <fieldset>
         <legend>{text.plan.days}</legend>
