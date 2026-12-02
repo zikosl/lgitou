@@ -94,5 +94,17 @@ App (PWA) tjma3 offres ta3 jomla mel qanawat Telegram 3amma, recherche b taswira
 - Anthropic commercial terms: https://www.anthropic.com/legal/commercial-terms (résumé WebFetch).
 - Ma t7elletch lyoum: https://www.joradp.dz (texte officiel ta3 18-07, 25-11, Ord. 03-05 ma qrinahch).
 
+## F. Task 23: CGU / mentions / privacy (2026-12-02, [LAWYER] mel cgu.md, mentions-legales.md, privacy.md)
+19. Mentions obligatoires l auto-entrepreneur (service numérique): activité li tghatti abonnement, registre du commerce, facture, hébergement barra Dzayer.
+20. Limitation de responsabilité (aggrégateur, offres ta3 ghirou, ma nbi3ouch): sse7 b 3arbiya/français? Clause ma tsse7ch f droit du consommateur?
+21. Remboursement: 4 7alat (down >48h, ma tfa3alch 48h, double paiement, mauvais montant) + demande f 7 youm + bla garantie: kafi m3a droit du consommateur (09-03, 13-327: texte ma qrinahch)? Vente b abonnement bla auto-renew: chi 7aja zeyda?
+22. Retrait wholesaler f 48 h: n9drou nktbouh engagement f CGU? Backups?
+23. Base légale l affichage numéro/nom wholesaler (donnée perso publiée par lui f Telegram).
+24. Transfert barra (VPS, email provider, Telegram, Meta Pixel): autorisation ANPDP? Déclaration wela autorisation (18-07/25-11), dossier, délai, DPO.
+25. `trial_claims` (HMAC email+device, 90 j, ybqa ba3d suppression compte): base légale w durée ma3qoula?
+26. Alerts Telegram: consent checkbox v1 (chat_id bark) kafi? Durée w droit de retrait.
+27. Durée conservation reçu paiement (comptable) w searches 12 mois.
+28. Tribunal compétent, préavis 15 j l tbeddil CGU (valide?), CGU b clic-checkbox = acceptation?
+
 ## Mazal barra had l liste
 Lancement: auto-entrepreneur (code d'activité, confirmation ANAE), mentions obligatoires, CGU, privacy, remboursement, dépôt marque. Jawla wa7dha.
