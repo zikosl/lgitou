@@ -11,6 +11,7 @@ import {
   type ErrorCode,
 } from "../lib/api.ts";
 import { moment } from "../lib/format.ts";
+import { devicesLine } from "../lib/perks.ts";
 import type { Dictionary, Lang } from "../lib/i18n.ts";
 import type { Me } from "../lib/types.ts";
 import { Login } from "./Login.tsx";
@@ -94,6 +95,7 @@ export function AccountView({ lang, text }: { lang: Lang; text: Dictionary }) {
                   </>
                 )}
               </p>
+              <p className="hint">{devicesLine(text, me.plan.code)}</p>
               <UsageMeter lang={lang} text={text} label={text.plan.photo} usage={me.plan.photo} />
               <UsageMeter lang={lang} text={text} label={text.plan.name} usage={me.plan.name} />
               <UpgradePanel lang={lang} text={text} email={me.user.email} />

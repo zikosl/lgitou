@@ -611,6 +611,57 @@ button {
   font-weight: 600;
 }
 
+.upgrade button.primary:disabled {
+  display: block;
+  width: 100%;
+  opacity: 0.5;
+}
+
+.upgrade .agree {
+  display: block;
+  padding: 12px 0;
+  min-height: 44px;
+}
+
+.upgrade .agree input {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+}
+
+.upgrade h3,
+.terms h3 {
+  margin: 12px 0 4px;
+  font-size: 1rem;
+}
+
+.gains,
+.terms ul {
+  margin: 0 0 12px;
+  padding-inline-start: 20px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 12px 0 4px;
+}
+
+.filters label {
+  display: flex;
+  flex: 1 1 140px;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+
+.filters select {
+  min-height: 44px;
+  font: inherit;
+  max-width: 100%;
+}
+
 .save,
 .remove-list button {
   min-height: 44px;

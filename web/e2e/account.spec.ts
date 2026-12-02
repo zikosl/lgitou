@@ -82,7 +82,11 @@ test("a search asks to sign in, then goes on by itself", async ({ page }) => {
   expect(sent.filter((r) => r.path === "otp/request").map((r) => r.body)).toEqual([
     { email: EMAIL },
   ]);
-  expect(sent.at(-1)!.body).toEqual({ email: EMAIL, code: "123456" });
+  // The counters ask "me" again after a search: only the sign-in calls count here.
+  expect(sent.filter((r) => r.path === "otp/verify").at(-1)!.body).toEqual({
+    email: EMAIL,
+    code: "123456",
+  });
 });
 
 test("the account page signs in, out and deletes after a confirmation", async ({ page }) => {

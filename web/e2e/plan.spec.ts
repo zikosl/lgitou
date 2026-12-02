@@ -78,10 +78,27 @@ test("the account shows the plan, the counters and a WhatsApp link", async ({ pa
   await expect(page.getByText("12 / 20")).toBeVisible();
   await expect(page.getByText("18 / 20")).toBeVisible();
 
+  // What the next plan adds, the terms and the payee come before the link.
+  await expect(page.getByText("كل العروض في كل بحث، مرتبين من الأرخص")).toBeVisible();
+  await expect(page.getByText("50 محفوظات عوض 10")).toBeVisible();
+  await expect(page.getByText("باقتك تخدم في جهاز واحد.")).toBeVisible();
+  await expect(page.getByText(/ما كاينش ضمان إسترجاع/)).toBeVisible();
+  await expect(page.getByText(/الخلاص يروح لـ/)).toContainText("Test Payee");
+  // Closed until the terms are accepted.
+  await expect(page.getByRole("link", { name: /كمّل في واتساب/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /كمّل في واتساب/ })).toBeDisabled();
+  await page.getByLabel(/قريت الشروط/).check();
+
   const link = page.getByRole("link", { name: /كمّل في واتساب/ });
   await expect(link).toHaveAttribute("href", /^https:\/\/wa\.me\/213555000111\?text=/);
   // 30 days is chosen first; the link follows the choice.
-  expect(decodeURIComponent((await link.getAttribute("href"))!)).toContain("30 يوم");
+  await expect(page.getByText(/BaridiMob/).first()).toBeVisible();
+  await expect(page.getByText(/213555000111/)).toBeVisible();
+  await expect(page.getByText(/48 ساعة على الأكثر/)).toBeVisible();
+  const first = decodeURIComponent((await link.getAttribute("href"))!);
+  expect(first).toContain("30 يوم");
+  expect(first).toContain("990");
+  expect(first).toContain("Test Payee");
   await page.getByLabel(/90 يوم/).check();
   expect(decodeURIComponent((await link.getAttribute("href"))!)).toContain("90 يوم");
   const extra = await page.evaluate(
@@ -101,6 +118,63 @@ test("no WhatsApp number: no button, and the payment is said to be closed", asyn
   await page.goto("/fr/account");
   await expect(page.getByText("Le paiement n'est pas ouvert")).toBeVisible();
   await expect(page.getByRole("link", { name: /WhatsApp/ })).toHaveCount(0);
+});
+
+test("the home shows the counters, and the trial end with its date", async ({ page }) => {
+  await signedIn(page, {
+    accounts: true,
+    user: USER,
+    plan: { ...PLAN, trial_until: "2026-12-08T09:00:00+01:00" },
+  });
+  await page.goto("/ar");
+  await expect(page.getByText("12 / 20")).toBeVisible();
+  await expect(page.getByText(/التجربة الكاملة تسالي في/)).toContainText("8 ديسمبر");
+});
+
+test("a visitor is told about the 7 days trial, on the home and on the sign-in", async ({
+  page,
+}) => {
+  await page.route("**/api/auth/me", (route) =>
+    route.fulfill({ json: { accounts: true, user: null } }),
+  );
+  await page.goto("/ar");
+  await expect(page.getByText(/7 أيام تجربة كاملة/)).toBeVisible();
+});
+
+test("the payment summary page exists", async ({ page }) => {
+  await page.goto("/fr/legal");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Conditions de paiement (résumé)",
+  );
+  await expect(page.getByText(/Pas de garantie de remboursement/)).toBeVisible();
+});
+
+test("today: the filter is locked on Free and works on Pro", async ({ page }) => {
+  const asked: string[] = [];
+  await page.route("**/api/today?**", (route) => {
+    asked.push(new URL(route.request().url()).search);
+    return route.fulfill({
+      json: {
+        day: "2026-12-02",
+        is_today: true,
+        total_groups: 30,
+        total_offers: 40,
+        groups: [{ product_id: 1, sellers: 1, offers: [OFFER] }],
+        next_offset: null,
+        limited: true,
+      },
+    });
+  });
+  await signedIn(page);
+  await page.goto("/ar/today");
+  await expect(page.getByText("الفلتر بالولاية والفئة في باقة Pro وBusiness.")).toBeVisible();
+  await expect(page.getByText("في الباقة المجانية تشوف أول 1 منتجات من 30 وصلو.")).toBeVisible();
+  await expect(page.getByLabel("الولاية")).toBeDisabled();
+
+  await signedIn(page, { accounts: true, user: USER, plan: { ...PLAN, code: "pro" } });
+  await page.goto("/ar/today");
+  await page.getByLabel("الولاية").selectOption("19");
+  await expect.poll(() => asked.some((search) => search.includes("wilaya=19"))).toBe(true);
 });
 
 test("a reached limit says when searches come back", async ({ page }) => {

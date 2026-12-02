@@ -13,11 +13,14 @@ export function Login({
   lang,
   text,
   title,
+  stay = false,
   onDone,
 }: {
   lang: Lang;
   text: Dictionary;
   title: string;
+  // Opened in the middle of a search: the photo or words live in this page only.
+  stay?: boolean;
   onDone: (login: LoggedIn) => void;
 }) {
   const [email, setEmail] = useState("");
@@ -68,6 +71,8 @@ export function Login({
     <form className="login" onSubmit={submit} noValidate>
       <h2>{title}</h2>
       <p>{text.login.free}</p>
+      <p>{text.login.trial}</p>
+      {stay && <p className="hint">{text.login.stay}</p>}
       {step === "email" ? (
         <label>
           {text.login.email}
@@ -87,6 +92,7 @@ export function Login({
           <p>
             {text.login.sentTo} <bdi dir="ltr">{email.trim()}</bdi>
           </p>
+          <p className="hint">{text.login.codeHint}</p>
           <label>
             {text.login.code}
             <input

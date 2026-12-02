@@ -124,8 +124,13 @@ export async function deleteAccount(): Promise<void> {
   await post("/api/auth/account/delete", { confirm: "delete" });
 }
 
-export function fetchToday(offset: number): Promise<TodayFeed> {
+export function fetchToday(
+  offset: number,
+  filters: { wilaya?: number; category?: string } = {},
+): Promise<TodayFeed> {
   const params = new URLSearchParams({ offset: String(offset) });
+  if (filters.wilaya) params.set("wilaya", String(filters.wilaya));
+  if (filters.category) params.set("category", filters.category);
   return request<TodayFeed>(`/api/today?${params}`, { method: "GET" });
 }
 

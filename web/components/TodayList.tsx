@@ -4,25 +4,37 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SearchError, fetchToday, type ErrorCode } from "../lib/api.ts";
-import { day, foundAt } from "../lib/format.ts";
+import { day, fill, foundAt } from "../lib/format.ts";
 import type { Dictionary, Lang } from "../lib/i18n.ts";
 import type { TodayFeed } from "../lib/types.ts";
+import { wilaya } from "../lib/wilayas.ts";
 import { ProductGroup } from "./Results.tsx";
+import { useMe } from "./useMe.ts";
 
 export function TodayList({ lang, text }: { lang: Lang; text: Dictionary }) {
   const [feed, setFeed] = useState<TodayFeed | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState<ErrorCode | null>(null);
-  // Only one page is asked for at a time.
+  const { me } = useMe();
+  // Accounts off: no plan, no limit.
+  const canFilter =
+    me?.accounts === false || me?.plan?.code === "pro" || me?.plan?.code === "business";
+  const [wilayaCode, setWilayaCode] = useState("");
+  const [category, setCategory] = useState("");
+  const filters = useRef<{ wilaya?: number; category?: string }>({});
+  // Only one page is asked for at a time. A new filter starts over: the answer of the latest ask wins.
   const busy = useRef(false);
+  const latest = useRef(0);
 
   const load = useCallback(async (offset: number) => {
-    if (busy.current) return;
+    if (offset > 0 && busy.current) return;
     busy.current = true;
+    const mine = ++latest.current;
     setLoading(true);
     setFailed(null);
     try {
-      const page = await fetchToday(offset);
+      const page = await fetchToday(offset, filters.current);
+      if (mine !== latest.current) return;
       setFeed((shown) => {
         // A new day began between two pages: start over with it.
         if (offset === 0 || !shown || shown.day !== page.day) return page;
@@ -32,10 +44,14 @@ export function TodayList({ lang, text }: { lang: Lang; text: Dictionary }) {
         return { ...page, groups: [...shown.groups, ...added] };
       });
     } catch (error) {
-      setFailed(error instanceof SearchError ? error.code : "generic");
+      if (mine === latest.current) {
+        setFailed(error instanceof SearchError ? error.code : "generic");
+      }
     } finally {
-      busy.current = false;
-      setLoading(false);
+      if (mine === latest.current) {
+        busy.current = false;
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -43,10 +59,53 @@ export function TodayList({ lang, text }: { lang: Lang; text: Dictionary }) {
     void load(0);
   }, [load]);
 
+  function filter(nextWilaya: string, nextCategory: string) {
+    setWilayaCode(nextWilaya);
+    setCategory(nextCategory);
+    filters.current = {
+      wilaya: nextWilaya ? Number(nextWilaya) : undefined,
+      category: nextCategory || undefined,
+    };
+    void load(0);
+  }
+
   return (
     <section aria-live="polite">
       <h1>{text.today.title}</h1>
       <p>{text.today.subtitle}</p>
+      <div className="filters">
+        <label>
+          {text.today.wilaya}
+          <select
+            value={wilayaCode}
+            disabled={!canFilter}
+            onChange={(event) => filter(event.target.value, category)}
+          >
+            <option value="">{text.today.all}</option>
+            {Array.from({ length: 58 }, (_, index) => index + 1).map((code) => (
+              <option key={code} value={code}>
+                {code} · {wilaya(lang, code)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {text.today.category}
+          <select
+            value={category}
+            disabled={!canFilter}
+            onChange={(event) => filter(wilayaCode, event.target.value)}
+          >
+            <option value="">{text.today.all}</option>
+            {Object.entries(text.categories).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {!canFilter && me !== null && <p className="hint">{text.today.filterLocked}</p>}
       {feed && !feed.day && <p className="notice">{text.today.empty}</p>}
       {feed?.day && !feed.is_today && (
         <p className="notice old">{text.today.nothingToday}</p>
@@ -69,6 +128,7 @@ export function TodayList({ lang, text }: { lang: Lang; text: Dictionary }) {
       ))}
       {feed?.limited && (
         <p className="notice upsell">
+          {fill(text.today.limited, { n: feed.groups.length, total: feed.total_groups })}{" "}
           <Link href={`/${lang}/account#plans`}>{text.more.see}</Link>
         </p>
       )}

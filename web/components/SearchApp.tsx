@@ -10,7 +10,9 @@ import { cropPhoto } from "../lib/image.ts";
 import { track } from "../lib/track.ts";
 import type { SearchResults } from "../lib/types.ts";
 import { Cropper } from "./Cropper.tsx";
+import { HomeStatus, TrialBanner } from "./HomeStatus.tsx";
 import { Login } from "./Login.tsx";
+import { useMe } from "./useMe.ts";
 import { QuotaWall } from "./QuotaWall.tsx";
 import { Results } from "./Results.tsx";
 
@@ -28,6 +30,7 @@ export function SearchApp({ lang, text }: { lang: Lang; text: Dictionary }) {
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<Kind>("photo");
   const [state, setState] = useState<State>({ status: "loading" });
+  const { me, refresh } = useMe();
   // Only the answer of the latest search is shown.
   const latest = useRef(0);
   const again = useRef<() => Promise<SearchResults>>(null);
@@ -56,6 +59,16 @@ export function SearchApp({ lang, text }: { lang: Lang; text: Dictionary }) {
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
   }, []);
+
+  // The counters follow the searches: ask again when a search ended or the home returns.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (view === "home" || state.status !== "loading") refresh();
+  }, [view, state.status, refresh]);
 
   useEffect(() => {
     if (!photo) return;
@@ -146,6 +159,7 @@ export function SearchApp({ lang, text }: { lang: Lang; text: Dictionary }) {
             lang={lang}
             text={text}
             title={text.login.title}
+            stay
             onDone={() => again.current && void run(again.current, kind)}
           />
         )}
@@ -167,7 +181,10 @@ export function SearchApp({ lang, text }: { lang: Lang; text: Dictionary }) {
           </div>
         )}
         {state.status === "done" && (
-          <Results lang={lang} text={text} results={state.results} kind={kind} />
+          <>
+            <TrialBanner lang={lang} text={text} me={me} />
+            <Results lang={lang} text={text} results={state.results} kind={kind} />
+          </>
         )}
         {(state.status === "done" ||
           (state.status === "error" && state.code !== "auth_required")) &&
@@ -185,6 +202,7 @@ export function SearchApp({ lang, text }: { lang: Lang; text: Dictionary }) {
       <h1>{text.tagline}</h1>
       <p>{text.subtitle}</p>
       <p className="strong">{text.contactFree}</p>
+      <HomeStatus lang={lang} text={text} me={me} />
       <label className="primary photo">
         {text.photoButton}
         <input
