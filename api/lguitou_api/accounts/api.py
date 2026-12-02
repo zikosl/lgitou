@@ -19,6 +19,7 @@ from lguitou_api.accounts import (
     billing,
     burst,
     devices,
+    events,
     otp,
     plans,
     quota,
@@ -379,6 +380,70 @@ def upgrade(
         preselected=days,
         whatsapp=billing.whatsapp_number(),
     )
+
+
+events_router = APIRouter()
+
+
+class EventIn(BaseModel):
+    # A name outside the list is a 422.
+    name: Literal[
+        "quota_wall_seen",
+        "upgrade_whatsapp_click",
+        "upgrade_panel_open",
+        "save_offer",
+        "search_zero_result_seen",
+        "plan_view",
+    ]
+    props: dict[str, str | int | bool] = Field(default_factory=dict, max_length=8)
+
+
+def _event_subject(
+    request: Request, conf: settings.Settings, conn, account: sessions.Account | None
+) -> tuple[int, int | None]:
+    """(user, device) of a session, else of a known device. Else 401."""
+    if account is not None:
+        return account.user_id, account.device_id
+    cookie = request.cookies.get(DEVICE_COOKIE)
+    if cookie and len(cookie) <= 100:
+        row = conn.execute(
+            "SELECT user_id, id FROM devices WHERE device_hash = %s "
+            "AND revoked_at IS NULL ORDER BY last_seen_at DESC LIMIT 1",
+            (devices.keyed(conf.key, "device", cookie),),
+        ).fetchone()
+        if row:
+            return row[0], row[1]
+    raise error(401, "auth_required")
+
+
+@events_router.post("/events", status_code=204)
+def add_event(
+    body: EventIn,
+    request: Request,
+    conf: Settings,
+    conn: Database,
+    counters: Counters,
+    account: MaybeAccount,
+) -> None:
+    """Fire and forget. Nothing is written with accounts off."""
+    if not conf.accounts:
+        return
+    user_id, device_id = _event_subject(request, conf, conn, account)
+    # No limit per network address: shared by many phones, and it would eat the
+    # search budget. Events need a session or a known device anyway.
+    try:
+        # Open when Redis is down: a lost or extra event costs little.
+        sent = counters.hit(f"events:user:{user_id}", 60)
+    except limits.LimiterUnavailable:
+        sent = 0
+    if sent > events.PER_MINUTE:
+        raise error(429, "too_fast", retry_after=60)
+    try:
+        events.record(
+            conn, body.name, body.props, user_id=user_id, device_id=device_id
+        )
+    except events.BadProps:
+        raise error(422, "bad_props") from None
 
 
 @router.post("/account/delete", status_code=204, dependencies=[Depends(_accounts_on)])

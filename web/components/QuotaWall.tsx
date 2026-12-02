@@ -1,5 +1,9 @@
-import Link from "next/link";
+"use client";
 
+import Link from "next/link";
+import { useEffect } from "react";
+
+import { sendEvent } from "../lib/events.ts";
 import { moment } from "../lib/format.ts";
 import type { Dictionary, Lang } from "../lib/i18n.ts";
 
@@ -18,6 +22,17 @@ export function QuotaWall({
   const usage = detail?.usage as Record<string, unknown> | undefined;
   const back = usage?.[code === "quota_week" ? "week_resets_at" : "month_resets_at"];
   const when = typeof back === "string" ? moment(lang, back) : "";
+  const kind = detail?.kind;
+  const plan = detail?.plan;
+
+  useEffect(() => {
+    sendEvent("quota_wall_seen", {
+      window: code === "quota_week" ? "week" : "month",
+      kind,
+      plan,
+    });
+  }, [code, kind, plan]);
+
   return (
     <>
       {when && (

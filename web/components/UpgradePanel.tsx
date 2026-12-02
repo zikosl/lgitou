@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { fetchUpgrade } from "../lib/api.ts";
+import { sendEvent } from "../lib/events.ts";
 import { amount, fill } from "../lib/format.ts";
 import { track } from "../lib/track.ts";
 import type { Dictionary, Lang } from "../lib/i18n.ts";
@@ -29,6 +30,7 @@ export function UpgradePanel({
         if (!alive) return;
         setUpgrade(found);
         setDays(found.preselected);
+        sendEvent("upgrade_panel_open", { plan: found.current });
       })
       .catch(() => {});
     return () => {
@@ -92,7 +94,10 @@ export function UpgradePanel({
             href={`https://wa.me/${upgrade.whatsapp}?text=${encodeURIComponent(message)}`}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() => track("InitiateCheckout", { value: price })}
+            onClick={() => {
+              sendEvent("upgrade_whatsapp_click", { target: next.code, days: chosen });
+              track("InitiateCheckout", { value: price });
+            }}
           >
             {text.plan.whatsapp}
             {price !== undefined && (

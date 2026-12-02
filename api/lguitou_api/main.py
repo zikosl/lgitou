@@ -8,6 +8,7 @@ from fastapi import Depends, FastAPI
 from lguitou_api import __version__
 from lguitou_api.accounts import settings
 from lguitou_api.accounts.api import check_request
+from lguitou_api.accounts.api import events_router
 from lguitou_api.accounts.api import router as accounts_router
 from lguitou_api.search.api import router as search_router
 
@@ -26,6 +27,7 @@ app = FastAPI(
     dependencies=[Depends(check_request)],
 )
 app.include_router(accounts_router)
+app.include_router(events_router)
 app.include_router(search_router)
 
 
