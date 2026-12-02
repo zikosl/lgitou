@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 
 import { handleContact, phoneContact, postUrl, type Contact } from "../lib/contact.ts";
+import { track } from "../lib/track.ts";
 import { age, minimum, oldOffer, perPiece, price, unit } from "../lib/format.ts";
 import type { Dictionary, Lang } from "../lib/i18n.ts";
 import type { Offer } from "../lib/types.ts";
@@ -8,6 +9,7 @@ import { wilaya } from "../lib/wilayas.ts";
 import { CopyButton } from "./CopyButton.tsx";
 import { Photo } from "./Photo.tsx";
 import { ReportButton } from "./ReportButton.tsx";
+import { SaveButton } from "./SaveButton.tsx";
 
 const external = { target: "_blank", rel: "noopener noreferrer" } as const;
 
@@ -38,10 +40,13 @@ export function OfferCard({
   lang,
   text,
   offer,
+  kept = false,
 }: {
   lang: Lang;
   text: Dictionary;
   offer: Offer;
+  // Shown in the saved list: no button to save it again.
+  kept?: boolean;
 }) {
   const contacts = offer.contact_phones.map(phoneContact);
   if (offer.contact_handle) contacts.push(handleContact(offer.contact_handle));
@@ -118,6 +123,8 @@ export function OfferCard({
               <a
                 className={`contact ${contact.kind}`}
                 href={contact.href}
+                // The event carries no number, no link and no name.
+                onClick={() => track("Contact")}
                 {...(contact.kind === "call" ? {} : external)}
               >
                 <span>{label(text, contact)}</span>
@@ -144,7 +151,10 @@ export function OfferCard({
           </a>
         )}
       </div>
-      <ReportButton text={text} offerId={offer.id} />
+      <div className="actions">
+        {!kept && <SaveButton text={text} offerId={offer.id} />}
+        <ReportButton text={text} offerId={offer.id} />
+      </div>
     </li>
   );
 }

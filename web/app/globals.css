@@ -568,6 +568,89 @@ button {
   font-weight: 700;
 }
 
+/* Plan, counters, upgrade, saved */
+.usage ul,
+.remove-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+}
+
+.usage h3 {
+  margin: 12px 0 4px;
+  font-size: 1rem;
+}
+
+.usage progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin-top: 4px;
+}
+
+.upgrade fieldset {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 12px 0;
+}
+
+.upgrade fieldset label {
+  display: block;
+  padding: 8px 0;
+}
+
+.upgrade a.primary,
+.notice a.primary {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  padding: 12px 16px;
+}
+
+.upsell a {
+  font-weight: 600;
+}
+
+.save,
+.remove-list button {
+  min-height: 44px;
+}
+
+.remove-list button {
+  width: 100%;
+  text-align: start;
+}
+
+/* Consent: both choices have the same size and weight. */
+.consent {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 20;
+  padding: 12px 16px;
+  background: #fff;
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -2px 8px rgb(0 0 0 / 12%);
+}
+
+.consent .actions {
+  display: flex;
+  gap: 8px;
+}
+
+.consent-button {
+  flex: 1;
+  min-height: 44px;
+}
+
+.consent-settings {
+  min-height: 44px;
+  background: none;
+  border: 0;
+  color: var(--soft);
+  text-decoration: underline;
+}
+
 .disclaimer {
   margin-top: 24px;
   padding: 12px 0 24px;

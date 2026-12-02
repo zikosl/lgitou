@@ -14,7 +14,120 @@ import {
   perPiece,
   unit,
 } from "../lib/format.ts";
+import { fill } from "../lib/format.ts";
+import {
+  CONSENT_KEY,
+  CONSENT_VERSION,
+  cleanParams,
+  createPixel,
+  readConsent,
+  validId,
+  writeConsent,
+} from "../lib/pixel.ts";
 import { DICTIONARIES, LANGS, direction } from "../lib/i18n.ts";
+
+function fakePage() {
+  const scripts: { src: string }[] = [];
+  const doc = {
+    cookie: "",
+    head: { appendChild: (script: { src: string }) => void scripts.push(script) },
+    createElement: () => ({ src: "", async: false }),
+  };
+  const win: { fbq?: ((...args: unknown[]) => void) & { queue: unknown[] } } = {};
+  return { doc: doc as never, win: win as never, scripts, state: win };
+}
+
+function memory() {
+  const data = new Map<string, string>();
+  return {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => void data.set(key, value),
+  };
+}
+
+test("the pixel loads nothing before it is asked to, and nothing for a bad id", () => {
+  const page = fakePage();
+  const pixel = createPixel("123456789012345", page.doc, page.win);
+  pixel.track("Search");
+  assert.equal(page.scripts.length, 0);
+  assert.equal(page.state.fbq, undefined);
+
+  const bad = fakePage();
+  createPixel("not-an-id", bad.doc, bad.win).load();
+  assert.equal(bad.scripts.length, 0);
+  assert.equal(validId("not-an-id"), false);
+  assert.equal(validId(undefined), false);
+});
+
+test("after consent: automatic matching off, then events with no personal data", () => {
+  const page = fakePage();
+  const pixel = createPixel("123456789012345", page.doc, page.win);
+  pixel.load();
+  pixel.load();
+  assert.equal(page.scripts.length, 1);
+  assert.match(page.scripts[0].src, /^https:\/\/connect\.facebook\.net\//);
+  pixel.track("Search", { search_string: "sac rouge", email: "a@b.dz" });
+  pixel.track("Contact", { phone: "0555123456", url: "https://t.me/x" });
+  pixel.track("InitiateCheckout", { value: 990, email: "a@b.dz" });
+  const queue = page.state.fbq!.queue as unknown[][];
+  assert.deepEqual(queue[0], ["set", "autoConfig", false, "123456789012345"]);
+  assert.deepEqual(queue[1], ["init", "123456789012345"]);
+  assert.deepEqual(queue.slice(2), [
+    ["track", "Search", {}],
+    ["track", "Contact", {}],
+    ["track", "InitiateCheckout", { value: 990, currency: "DZD" }],
+  ]);
+});
+
+test("withdrawing stops the events, giving it again restarts them", () => {
+  const page = fakePage();
+  const pixel = createPixel("123456789012345", page.doc, page.win);
+  pixel.load();
+  pixel.revoke();
+  pixel.track("Search");
+  assert.equal(pixel.loaded, false);
+  assert.equal(page.scripts.length, 1);
+  pixel.load();
+  pixel.track("Search");
+  const queue = page.state.fbq!.queue as unknown[][];
+  assert.deepEqual(
+    queue.map((call) => call.slice(0, 2)),
+    [["set", "autoConfig"], ["init", "123456789012345"], ["consent", "revoke"], ["consent", "grant"], ["track", "Search"]],
+  );
+  assert.equal(page.scripts.length, 1);
+});
+
+test("the consent keeps its choice, version and date; an old version asks again", () => {
+  const store = memory();
+  assert.equal(readConsent(store), null);
+  writeConsent(store, "denied", new Date("2026-12-02T10:00:00Z"));
+  assert.equal(readConsent(store), "denied");
+  const kept = JSON.parse(store.getItem(CONSENT_KEY)!);
+  assert.deepEqual(kept, {
+    choice: "denied",
+    version: CONSENT_VERSION,
+    at: "2026-12-02T10:00:00.000Z",
+  });
+  store.setItem(CONSENT_KEY, JSON.stringify({ ...kept, version: CONSENT_VERSION - 1 }));
+  assert.equal(readConsent(store), null);
+  store.setItem(CONSENT_KEY, "{broken");
+  assert.equal(readConsent(store), null);
+  assert.deepEqual(cleanParams("InitiateCheckout", { value: -5 }), {});
+});
+
+test("fill puts values in and leaves unknown names", () => {
+  assert.equal(fill("{n} of {max} {x}", { n: 2, max: 10 }), "2 of 10 {x}");
+});
+
+test("the plan and quota codes of the API have a message in every language", () => {
+  for (const lang of LANGS) {
+    const errors = DICTIONARIES[lang].errors;
+    for (const code of ["quota_week", "quota_month", "too_fast", "saved_limit"] as const) {
+      assert.ok(errors[code].length > 0, `${lang} ${code}`);
+    }
+    assert.equal(errorCode(403, "quota_month"), "quota_month");
+  }
+});
 import type { Offer } from "../lib/types.ts";
 import { WILAYA_COUNT, wilaya } from "../lib/wilayas.ts";
 

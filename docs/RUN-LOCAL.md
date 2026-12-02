@@ -40,7 +40,8 @@ AUTH_HMAC_KEY=<py -3.12 -c "import secrets; print(secrets.token_hex(32))">
 ```
 - `ACCOUNTS=on`: recherche tlzem compte. Tekteb email (ay wa7ed), l code (6 arqam) yban **f l terminal ta3 l API** (ma kach SMTP).
 - Bghit tjerreb bla login wela 7doud: `ACCOUNTS=off` (w `APP_ENV=local`).
-- **Daba (2026-12-01) sta3mel `ACCOUNTS=off` bach tjerreb l'app:** web ta3 T16 mazal. B `on`: 7it ta3 quota yban «كاين مشكل», w l Free yban «الأرخص في الأول» w l'ordre machi b prix. Bla zr «احفظ» w bla 3addad.
+- **Web ta3 T16 kaml (2026-12-02):** b `ACCOUNTS=on` tchouf f `/account` l'plan w 3addad (semana / 30 youm), zr «احفظ» + `/saved`, w ila kmlt l'7ed tban rissala b wa9t ryja3. Zr WhatsApp yban ghir ila `WHATSAPP_NUMBER` f `.env` (bla bih: «paiement ma7lolch»).
+- **Pixel:** bla `NEXT_PUBLIC_META_PIXEL_ID` (f build ta3 web) = walou, 7atta bannière. B ID: bannière «نقبل / نرفض», script ma yet7mmelch qbel accord.
 - Ma 7attit walou: l API **ma tebdach** w tqollek 3lach (défaut = production, comptes on).
 - Redis lazem ykoun mchghoul (docker) bach yetbe3tou les codes.
 

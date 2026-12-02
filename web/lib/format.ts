@@ -187,6 +187,13 @@ export function moment(lang: Lang, iso: string): string {
   return local ? `${day(lang, local.date)} ${local.time}` : "";
 }
 
+// "{n} of {max}" with the values put in.
+export function fill(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (whole, key) =>
+    key in values ? String(values[key]) : whole,
+  );
+}
+
 export function showAll(lang: Lang, count: number): string {
   if (lang === "fr") return `Voir toutes les offres (${count})`;
   if (lang === "en") return `See all offers (${count})`;

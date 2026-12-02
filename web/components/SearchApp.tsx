@@ -7,16 +7,18 @@ import { SearchError, searchName, searchPhoto, type ErrorCode } from "../lib/api
 import { START, type Box } from "../lib/crop.ts";
 import { direction, type Dictionary, type Lang } from "../lib/i18n.ts";
 import { cropPhoto } from "../lib/image.ts";
+import { track } from "../lib/track.ts";
 import type { SearchResults } from "../lib/types.ts";
 import { Cropper } from "./Cropper.tsx";
 import { Login } from "./Login.tsx";
+import { QuotaWall } from "./QuotaWall.tsx";
 import { Results } from "./Results.tsx";
 
 type View = "home" | "crop" | "results";
 type Kind = "photo" | "name";
 type State =
   | { status: "loading" }
-  | { status: "error"; code: ErrorCode }
+  | { status: "error"; code: ErrorCode; detail?: Record<string, unknown> }
   | { status: "done"; results: SearchResults };
 
 export function SearchApp({ lang, text }: { lang: Lang; text: Dictionary }) {
@@ -69,9 +71,15 @@ export function SearchApp({ lang, text }: { lang: Lang; text: Dictionary }) {
     let next: State;
     try {
       next = { status: "done", results: await search() };
+      // The event has a name only: the words of the search stay here.
+      track("Search");
     } catch (error) {
       const code = error instanceof SearchError ? error.code : "generic";
-      next = { status: "error", code };
+      next = {
+        status: "error",
+        code,
+        detail: error instanceof SearchError ? error.detail : undefined,
+      };
     }
     if (mine === latest.current) setState(next);
   }
@@ -144,6 +152,9 @@ export function SearchApp({ lang, text }: { lang: Lang; text: Dictionary }) {
         {state.status === "error" && state.code !== "auth_required" && (
           <div className="notice" role="alert">
             <p>{text.errors[state.code]}</p>
+            {(state.code === "quota_week" || state.code === "quota_month") && (
+              <QuotaWall lang={lang} text={text} code={state.code} detail={state.detail} />
+            )}
             {again.current && (state.code === "network" || state.code === "generic") && (
               <button
                 type="button"
@@ -215,6 +226,9 @@ export function SearchApp({ lang, text }: { lang: Lang; text: Dictionary }) {
       </form>
       <Link href={`/${lang}/today`} className="today-link">
         {text.today.link}
+      </Link>
+      <Link href={`/${lang}/saved`} className="today-link">
+        {text.saved.link}
       </Link>
     </section>
   );

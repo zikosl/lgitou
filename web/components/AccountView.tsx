@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -9,9 +10,12 @@ import {
   logout,
   type ErrorCode,
 } from "../lib/api.ts";
+import { moment } from "../lib/format.ts";
 import type { Dictionary, Lang } from "../lib/i18n.ts";
 import type { Me } from "../lib/types.ts";
 import { Login } from "./Login.tsx";
+import { UpgradePanel } from "./UpgradePanel.tsx";
+import { UsageMeter } from "./UsageMeter.tsx";
 
 export function AccountView({ lang, text }: { lang: Lang; text: Dictionary }) {
   const [me, setMe] = useState<Me | null>(null);
@@ -71,6 +75,32 @@ export function AccountView({ lang, text }: { lang: Lang; text: Dictionary }) {
         <>
           <p>
             {text.account.signedAs} <bdi dir="ltr">{me.user.email}</bdi>
+          </p>
+          {me.plan && (
+            <section className="plan">
+              <h2>{text.plan.title}</h2>
+              <p>
+                <strong>{text.plan.names[me.plan.code]}</strong>
+                {me.plan.trial_until && (
+                  <>
+                    {" · "}
+                    {text.plan.trial} {text.plan.until} <bdi>{moment(lang, me.plan.trial_until)}</bdi>
+                  </>
+                )}
+                {me.plan.ends_at && (
+                  <>
+                    {" · "}
+                    {text.plan.until} <bdi>{moment(lang, me.plan.ends_at)}</bdi>
+                  </>
+                )}
+              </p>
+              <UsageMeter lang={lang} text={text} label={text.plan.photo} usage={me.plan.photo} />
+              <UsageMeter lang={lang} text={text} label={text.plan.name} usage={me.plan.name} />
+              <UpgradePanel lang={lang} text={text} email={me.user.email} />
+            </section>
+          )}
+          <p>
+            <Link href={`/${lang}/saved`}>{text.saved.link}</Link>
           </p>
           <button type="button" disabled={busy} onClick={() => void leave(logout)}>
             {text.account.logout}

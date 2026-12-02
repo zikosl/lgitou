@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
-import { foundAt, showAll } from "../lib/format.ts";
+import { fill, foundAt, showAll } from "../lib/format.ts";
 import type { Dictionary, Lang } from "../lib/i18n.ts";
 import type { Offer, SearchResults } from "../lib/types.ts";
 import { OfferCard } from "./OfferCard.tsx";
+import { UsageMeter } from "./UsageMeter.tsx";
 
 const SHOWN = 3;
 
@@ -15,13 +17,18 @@ interface Common {
 }
 
 // One product: the same thing at different wholesalers, cheapest first.
-export function ProductGroup({ lang, text, offers }: Common & { offers: Offer[] }) {
+export function ProductGroup({
+  lang,
+  text,
+  offers,
+  newestFirst = false,
+}: Common & { offers: Offer[]; newestFirst?: boolean }) {
   const [all, setAll] = useState(false);
   const shown = all ? offers : offers.slice(0, SHOWN);
   const compared = offers.filter((offer) => offer.price_dzd !== null).length > 1;
   return (
     <div className="group">
-      {compared && <p className="hint">{text.cheapestFirst}</p>}
+      {compared && <p className="hint">{newestFirst ? text.more.newestFirst : text.cheapestFirst}</p>}
       <ul>
         {shown.map((offer) => (
           <OfferCard key={offer.id} lang={lang} text={text} offer={offer} />
@@ -42,12 +49,35 @@ export function Results({
   results,
   kind,
 }: Common & { results: SearchResults; kind: "photo" | "name" }) {
+  const newestFirst = results.cheapest_first === false;
+  const moreOffers = results.more_offers ?? 0;
+  const similarHidden = results.similar_hidden ?? 0;
+  // What a bigger plan would add. Never a fake number: the API counted them.
+  const upsell = (moreOffers > 0 || similarHidden > 0) && (
+    <div className="notice upsell">
+      {moreOffers > 0 && <p>{fill(text.more.offers, { n: moreOffers })}</p>}
+      {similarHidden > 0 && <p>{fill(text.more.similar, { n: similarHidden })}</p>}
+      <Link href={`/${lang}/account#plans`}>{text.more.see}</Link>
+    </div>
+  );
+  const usage = results.usage ? (
+    <UsageMeter
+      lang={lang}
+      text={text}
+      label={kind === "photo" ? text.plan.photo : text.plan.name}
+      usage={results.usage}
+    />
+  ) : null;
   if (results.groups.length === 0) {
     return (
-      <div className="notice">
-        <h2>{text.notFound}</h2>
-        <p>{kind === "photo" ? text.notFoundPhoto : text.notFoundName}</p>
-      </div>
+      <>
+        <div className="notice">
+          <h2>{text.notFound}</h2>
+          <p>{kind === "photo" ? text.notFoundPhoto : text.notFoundName}</p>
+        </div>
+        {upsell}
+        {usage}
+      </>
     );
   }
   const category = results.category
@@ -70,10 +100,17 @@ export function Results({
               </h2>
             )}
             {group.tier === 1 && <h2>{foundAt(lang, group.sellers)}</h2>}
-            <ProductGroup lang={lang} text={text} offers={group.offers} />
+            <ProductGroup
+              lang={lang}
+              text={text}
+              offers={group.offers}
+              newestFirst={newestFirst}
+            />
           </section>
         );
       })}
+      {upsell}
+      {usage}
     </>
   );
 }

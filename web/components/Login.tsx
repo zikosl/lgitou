@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 
 import { SearchError, requestCode, verifyCode, type ErrorCode } from "../lib/api.ts";
 import { moment } from "../lib/format.ts";
+import { track } from "../lib/track.ts";
 import type { Dictionary, Lang } from "../lib/i18n.ts";
 import type { Login as LoggedIn } from "../lib/types.ts";
 
@@ -53,7 +54,14 @@ export function Login({
     event.preventDefault();
     if (busy) return;
     if (step === "email") void send();
-    else void run(async () => onDone(await verifyCode(email.trim(), code)));
+    else {
+      void run(async () => {
+        const login = await verifyCode(email.trim(), code);
+        // Only after the code was right, and only for a new account.
+        if (login.new_account) track("CompleteRegistration");
+        onDone(login);
+      });
+    }
   }
 
   return (

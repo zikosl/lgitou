@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SearchError, fetchToday, type ErrorCode } from "../lib/api.ts";
@@ -58,9 +59,19 @@ export function TodayList({ lang, text }: { lang: Lang; text: Dictionary }) {
       {feed?.groups.map((group) => (
         <div key={group.offers[0].id}>
           {group.sellers > 1 && <h3>{foundAt(lang, group.sellers)}</h3>}
-          <ProductGroup lang={lang} text={text} offers={group.offers} />
+          <ProductGroup
+            lang={lang}
+            text={text}
+            offers={group.offers}
+            newestFirst={feed.cheapest_first === false}
+          />
         </div>
       ))}
+      {feed?.limited && (
+        <p className="notice upsell">
+          <Link href={`/${lang}/account#plans`}>{text.more.see}</Link>
+        </p>
+      )}
       {loading && <p className="loading">{text.loading}</p>}
       {failed && (
         <div className="notice" role="alert">

@@ -1,5 +1,13 @@
 import type { Dictionary } from "./i18n.ts";
-import type { Login, Me, ReportReason, SearchResults, TodayFeed } from "./types.ts";
+import type {
+  Login,
+  Me,
+  ReportReason,
+  SavedList,
+  SearchResults,
+  TodayFeed,
+  Upgrade,
+} from "./types.ts";
 
 export type ErrorCode = keyof Dictionary["errors"];
 
@@ -40,6 +48,13 @@ const KNOWN = [
   "service_unavailable",
   "device_limit",
   "device_accounts_limit",
+  "quota_week",
+  "quota_month",
+  "too_fast",
+  "saved_limit",
+  "plan_required",
+  "saved_not_found",
+  "accounts_off",
 ] as const;
 
 async function call(url: string, init: RequestInit) {
@@ -112,6 +127,28 @@ export async function deleteAccount(): Promise<void> {
 export function fetchToday(offset: number): Promise<TodayFeed> {
   const params = new URLSearchParams({ offset: String(offset) });
   return request<TodayFeed>(`/api/today?${params}`, { method: "GET" });
+}
+
+export async function fetchUpgrade(): Promise<Upgrade> {
+  const body = await call("/api/auth/upgrade", { method: "GET" });
+  if (typeof body?.current !== "string") throw new SearchError("generic");
+  return body as Upgrade;
+}
+
+export async function fetchSaved(): Promise<SavedList> {
+  const body = await call("/api/search/saved", { method: "GET" });
+  if (!body || !Array.isArray(body.items)) throw new SearchError("generic");
+  return body as SavedList;
+}
+
+export async function saveOffer(offerId: number): Promise<number> {
+  const body = await post("/api/search/saved", { offer_id: offerId });
+  if (typeof body?.id !== "number") throw new SearchError("generic");
+  return body.id;
+}
+
+export async function forgetOffer(savedId: number): Promise<void> {
+  await call(`/api/search/saved/${savedId}`, { method: "DELETE" });
 }
 
 export async function sendReport(

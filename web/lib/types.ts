@@ -51,6 +51,9 @@ export interface TodayFeed {
   total_offers: number;
   groups: { product_id: number | null; sellers: number; offers: Offer[] }[];
   next_offset: number | null;
+  // True: the plan shows the first products only, total_groups says how many.
+  limited?: boolean;
+  cheapest_first?: boolean;
 }
 
 export const REPORT_REASONS = [
@@ -68,10 +71,61 @@ export interface User {
   created_at: string;
 }
 
+export interface Usage {
+  week_left: number;
+  week_limit: number;
+  month_left: number;
+  month_limit: number;
+  week_resets_at: string;
+  month_resets_at: string;
+}
+
+export type PlanCode = "free" | "debutant" | "pro" | "business";
+
+export interface PlanInfo {
+  code: PlanCode;
+  ends_at: string | null;
+  // Set during the trial week.
+  trial_until: string | null;
+  photo: Usage;
+  name: Usage;
+}
+
 export interface Me {
   // False: this copy asks for no login and sets no limit.
   accounts: boolean;
   user: User | null;
+  plan?: PlanInfo | null;
+}
+
+export interface Upgrade {
+  current: PlanCode;
+  // null at the biggest plan.
+  next: {
+    code: PlanCode;
+    photo_week: number;
+    photo_month: number;
+    name_week: number;
+    name_month: number;
+    prices: Record<string, number>;
+  } | null;
+  preselected: number;
+  // null: payment is not open, no button.
+  whatsapp: string | null;
+}
+
+export interface Saved {
+  id: number;
+  saved_at: string;
+  title: string | null;
+  post_url: string;
+  // null: the offer is no longer there.
+  offer: Offer | null;
+}
+
+export interface SavedList {
+  items: Saved[];
+  max: number;
 }
 
 export interface Login {
@@ -85,4 +139,10 @@ export interface SearchResults {
   only_old: boolean;
   offers_count: number;
   groups: Group[];
+  // Offers a paid plan would show too, and similar products outside this plan.
+  more_offers?: number;
+  similar_hidden?: number;
+  // False: offers come newest first.
+  cheapest_first?: boolean;
+  usage?: Usage | null;
 }
