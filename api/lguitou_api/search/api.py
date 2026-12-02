@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from lguitou_api import reports
-from lguitou_api.accounts import quota, saved
+from lguitou_api.accounts import alerts, quota, saved
 from lguitou_api.accounts.api import (
     Counters,
     Settings,
@@ -664,3 +664,94 @@ def image(
         media_type=MEDIA_TYPES[Path(key).suffix],
         headers={"Cache-Control": IMAGE_CACHE, "X-Content-Type-Options": "nosniff"},
     )
+
+
+# --- Arrival alerts (task 22) ---------------------------------------------------
+
+# Version of the consent text shown before the Telegram link. Change it with the text.
+ALERT_CONSENT_VERSION = "v1"
+
+
+class AlertIn(BaseModel):
+    query: Annotated[str, Field(min_length=2, max_length=80)]
+
+
+class AlertOut(BaseModel):
+    id: int
+    query: str
+    created_at: datetime
+
+
+class AlertListOut(BaseModel):
+    items: list[AlertOut]
+    max: int
+    # none | pending | active
+    telegram: str
+
+
+class TelegramLinkIn(BaseModel):
+    # The checkbox. False is refused: no chat_id is kept without it.
+    consent: bool
+
+
+class TelegramLinkOut(BaseModel):
+    url: str
+
+
+@router.get("/alerts")
+def alert_list(account: Searcher, conn: Database) -> AlertListOut:
+    user = _user(account)
+    return AlertListOut(
+        items=[
+            AlertOut(id=a.id, query=a.query, created_at=a.created_at)
+            for a in alerts.listed(conn, user.user_id)
+        ],
+        max=current_plan(conn, user.user_id).limits.alerts_max,
+        telegram=alerts.link_state(conn, user.user_id),
+    )
+
+
+@router.post("/alerts", status_code=201)
+def alert_create(body: AlertIn, account: Searcher, conn: Database) -> SavedIdOut:
+    user = _user(account)
+    try:
+        number = alerts.create(
+            conn,
+            user.user_id,
+            body.query,
+            most=current_plan(conn, user.user_id).limits.alerts_max,
+        )
+    except alerts.AlertLimit as limit:
+        raise _error(403, "alert_limit", max=limit.most) from None
+    except text.EmptyQuery:
+        raise _error(422, "empty_query") from None
+    return SavedIdOut(id=number)
+
+
+@router.delete("/alerts/{alert_id}", status_code=204)
+def alert_delete(alert_id: int, account: Searcher, conn: Database) -> None:
+    user = _user(account)
+    if not (0 < alert_id < 2**63 and alerts.remove(conn, user.user_id, alert_id)):
+        raise _error(404, "alert_not_found")
+
+
+@router.post("/telegram/link")
+def telegram_link(
+    body: TelegramLinkIn, account: Searcher, conn: Database
+) -> TelegramLinkOut:
+    user = _user(account)
+    bot = os.environ.get("TELEGRAM_BOT_USERNAME", "").strip().lstrip("@")
+    if not bot:
+        raise _error(503, "bot_not_set")
+    try:
+        token = alerts.start_link(
+            conn, user.user_id, consent=body.consent, version=ALERT_CONSENT_VERSION
+        )
+    except alerts.ConsentMissing:
+        raise _error(422, "consent_required") from None
+    return TelegramLinkOut(url=f"https://t.me/{bot}?start={token}")
+
+
+@router.delete("/telegram/link", status_code=204)
+def telegram_unlink(account: Searcher, conn: Database) -> None:
+    alerts.unlink(conn, user_id=_user(account).user_id)

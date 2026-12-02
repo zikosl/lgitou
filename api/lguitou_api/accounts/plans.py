@@ -24,6 +24,7 @@ class Limits:
     arrived_today_limit: int | None
     arrived_today_filters: bool
     saved_max: int
+    alerts_max: int
     devices_max: int
     active_sessions_max: int
     device_swaps_week: int
