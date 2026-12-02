@@ -1,0 +1,37 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# Bound upload size (search photos). Raise only if the API limit is raised.
+	request_body {
+		max_size 12MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# Next.js serves the pages and forwards /api/* to FastAPI (web/next.config.ts).
+	# Caddy sets X-Forwarded-For itself, the API reads the real IP through uvicorn --proxy-headers.
+	reverse_proxy web:3000 {
+		health_uri /ar
+		health_interval 30s
+		transport http {
+			dial_timeout 5s
+			response_header_timeout 60s
+		}
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

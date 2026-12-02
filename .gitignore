@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.prod.example
 # Telethon session files give full access to the Telegram account
 *.session
 *.session-journal

@@ -1,0 +1,159 @@
+# Single-VPS production stack. Run through deploy.sh (it exports ENV_FILE and IMAGE_TAG).
+# Only Caddy publishes ports (80/443). Postgres and Redis have no published port at all
+# (Docker bypasses ufw for published ports: never add "ports:" to the data services).
+name: lguitou-prod
+
+x-app-env: &app-env
+  APP_ENV: prod
+  ACCOUNTS: "on"
+  OTP_DEV_PRINT: "0"
+  POSTGRES_HOST: postgres
+  REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+  ALLOWED_ORIGINS: https://${DOMAIN}
+  CLIP_WEIGHTS: /srv/lguitou/weights/${CLIP_WEIGHTS_FILE:-open_clip_model.bin}
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in the env file}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in the env file}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  web:
+    build:
+      context: ../../web
+      dockerfile: ../infra/deploy/Dockerfile.web
+      args:
+        API_URL: http://api:8000
+        NEXT_PUBLIC_META_PIXEL_ID: ${NEXT_PUBLIC_META_PIXEL_ID:-}
+    image: lguitou-web:${IMAGE_TAG:-local}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/ar || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    mem_limit: 512m
+
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/deploy/Dockerfile.app
+    image: lguitou-app:${IMAGE_TAG:-local}
+    restart: unless-stopped
+    env_file: ${ENV_FILE:?Run through deploy.sh or export ENV_FILE}
+    environment: *app-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - app_data:/srv/lguitou/data
+      - ${CLIP_WEIGHTS_DIR:-./weights}:/srv/lguitou/weights:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status == 200 else 1)"]
+      interval: 15s
+      timeout: 6s
+      retries: 5
+      start_period: 20s
+    mem_limit: 3g
+
+  # Collector cycle: Telegram public pages, extraction, text index, photo vectors.
+  worker:
+    image: lguitou-app:${IMAGE_TAG:-local}
+    restart: unless-stopped
+    command: ["python", "-m", "lguitou_ingest.service"]
+    env_file: ${ENV_FILE:?Run through deploy.sh or export ENV_FILE}
+    environment: *app-env
+    depends_on:
+      api:
+        condition: service_healthy
+    volumes:
+      - app_data:/srv/lguitou/data
+      - ${CLIP_WEIGHTS_DIR:-./weights}:/srv/lguitou/weights:ro
+    mem_limit: 4g
+
+  postgres:
+    image: pgvector/pgvector:0.8.2-pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lguitou}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the env file}
+      POSTGRES_DB: ${POSTGRES_DB:-lguitou}
+      # A UTF-8 locale is required: under the C locale pg_trgm ignores Arabic letters.
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=en_US.utf8"
+    # Tuning for a 16 GB VPS shared with the app. Estimates: review after a week of metrics.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=2GB
+      - -c
+      - effective_cache_size=7GB
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=512MB
+      - -c
+      - max_connections=100
+      - -c
+      - wal_compression=on
+      - -c
+      - log_min_duration_statement=500
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../postgres/init:/docker-entrypoint-initdb.d:ro
+    shm_size: 512mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD:?Set REDIS_PASSWORD in the env file}
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 256mb
+      # Quota and burst counters must never be evicted silently.
+      - --maxmemory-policy
+      - noeviction
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
+  redis_data:
+  app_data:
+  caddy_data:
+  caddy_config:
