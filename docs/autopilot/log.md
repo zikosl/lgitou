@@ -154,3 +154,4 @@ RESUME 0014: ensuite CHAPTER END Gate 2 en mini-council, puis ecrire BLOCKED ave
 RESUME 0014: ne pas toucher: VPS/domaine, BotFather token reel, [A REMPLIR], Gate 1, #15
 RESUME 0014: stop seulement bug dur, disque < 1 GB, meme erreur 2x
 2026-12-06 · autopilot · 0014 P1a: regression api/tests 737 pass (889s), ingest/tests 541 pass (310s), disque 3.5 GB. ba9i: --api-role HTTP, npm build, e2e, review-loop /pricing, events purge 90j, CHAPTER END Gate 2
+2026-12-06 · autopilot · 0014 P1b: --api-role HTTP 228 pass (auth 56 + 172), npm build OK, web unit 31, e2e 40 pass 3 skip. e2e lazem 'npm run build:e2e' (NEXT_PUBLIC_PAYEE_NAME build-time; build 3adi = 3 fail payee). ba9i: review-loop /pricing + #10 resend, events purge 90j, CHAPTER END Gate 2
