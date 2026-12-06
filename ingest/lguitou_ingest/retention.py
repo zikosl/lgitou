@@ -13,6 +13,7 @@ The collector runs this before every read.
 """
 
 import argparse
+import os
 import sys
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -190,7 +191,20 @@ _ACCOUNT_DATA = (
         "OR revoked_at < %(now)s - interval '1 day'",
     ),
     ("trial_claims", "claimed_at < %(now)s - interval '90 days'"),
+    # Product events: no personal data, but tied to a user until deleted.
+    ("events", "created_at < %(now)s - make_interval(days => %(events_days)s)"),
 )
+
+EVENTS_DAYS_DEFAULT = 90
+
+
+def events_days() -> int:
+    """EVENTS_RETENTION_DAYS from the environment; a bad value gives the default."""
+    try:
+        days = int(os.environ.get("EVENTS_RETENTION_DAYS", ""))
+    except ValueError:
+        return EVENTS_DAYS_DEFAULT
+    return days if days >= 1 else EVENTS_DAYS_DEFAULT
 
 
 def purge_account_data(
@@ -200,7 +214,7 @@ def purge_account_data(
     dry_run: bool = False,
 ) -> dict[str, int]:
     """Delete expired rows about people. Return how many per table."""
-    values = {"now": now or datetime.now(timezone.utc)}
+    values = {"now": now or datetime.now(timezone.utc), "events_days": events_days()}
     done = {}
     for table, expired in _ACCOUNT_DATA:
         if dry_run:

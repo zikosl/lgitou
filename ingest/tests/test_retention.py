@@ -300,7 +300,7 @@ def test_the_command_prints_counts_only(rows, tmp_path, settings, capsys):
         "retention: posts=1 offers=2 photos=2 embeddings=2 files=2 "
         "products_deleted=0 products_reset=0 failed=0 (dry-run)",
         "retention: accounts searches=0 otp_codes=0 sessions=0 trial_claims=0 "
-        "(dry-run)",
+        "events=0 (dry-run)",
     ]
     assert len(rows.ids("raw_posts")) == 2
 
@@ -344,9 +344,17 @@ def test_what_is_kept_about_people_expires(db_conn):
             ("0" * 64, "1" * 64, age),
         )
 
+    for age in ("89 days", "91 days"):
+        db_conn.execute(
+            "INSERT INTO events (user_id, name, created_at) "
+            "VALUES (%s, 'plan_view', now() - %s::interval)",
+            (user, age),
+        )
+
     counted = retention.purge_account_data(db_conn, dry_run=True)
     assert counted == {
         "searches": 1, "otp_codes": 1, "sessions": 2, "trial_claims": 1,
+        "events": 1,
     }
     assert retention.purge_account_data(db_conn) == counted
     assert retention.purge_account_data(db_conn) == dict.fromkeys(counted, 0)
@@ -354,6 +362,14 @@ def test_what_is_kept_about_people_expires(db_conn):
         "SELECT token_hash FROM sessions ORDER BY token_hash"
     ).fetchall()
     assert [row[0][0] for row in kept] == ["0", "3"]
+
+
+def test_events_days_comes_from_the_environment(monkeypatch):
+    monkeypatch.delenv("EVENTS_RETENTION_DAYS", raising=False)
+    assert retention.events_days() == 90
+    for value, expected in (("30", 30), ("0", 90), ("-5", 90), ("abc", 90), ("", 90)):
+        monkeypatch.setenv("EVENTS_RETENTION_DAYS", value)
+        assert retention.events_days() == expected
 
 
 def test_the_command_waits_for_the_collector(db_conn, rows, tmp_path, settings, capsys):

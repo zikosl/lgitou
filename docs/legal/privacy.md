@@ -15,6 +15,7 @@ Data map f 7ouroufha: chnou nkhazzen, 3lach, win, 9addach. Loi 18-07 (mbeddla b 
 | العروض المحفوظة (مرجع، عنوان، رابط، تاريخ، بلا رقم ولا سعر منسوخ) | قائمتك | حتى تحيّد ولا تمسح الحساب |
 | تنبيهات Telegram: chat_id، تاريخ الموافقة ونسخة النص (v1) | نبعثولك العروض الجديدة | حتى تفك الربط ولا تبعث /stop ولا تمسح الحساب |
 | سجل التجربة المجانية (HMAC للإيميل والجهاز، بلا إيميل واضح) | نمنعو تعاود التجربة | 90 يوم، يبقى حتى بعد مسح الحساب [LAWYER] |
+| أحداث الاستعمال (شنو شفت وشنو ضغطت، كلمات ثابتة، بلا نص ولا رقم) | نفهمو أي صفحات تخدم | 90 يوم، ومسح الحساب يمسحهم [LAWYER: المدة] |
 | وصل الخلاص (يوصلنا في واتساب) | تفعيل الباقة والمحاسبة | [LAWYER: مدة الحفظ المحاسبي] |
 
 **اللي ما نخزنوش:** تصويرة البحث ما تتخزنش أبدا (تتحلل وتتمسح). ما نبيعوش بياناتك. ما نستعملوش الإيميل للإعلانات بلا موافقتك.
@@ -45,6 +46,7 @@ Responsable de traitement : [A REMPLIR : nom], WhatsApp [A REMPLIR]. Accès, cor
 | Offres enregistrées (référence, titre, lien, date ; ni numéro ni prix copiés) | ta liste | jusqu'au retrait ou suppression du compte |
 | Alertes Telegram : chat_id, date de consentement, version du texte (v1) | t'envoyer les nouvelles offres | jusqu'au détachement, /stop ou suppression du compte |
 | Registre d'essai gratuit (HMAC email et appareil, pas d'email en clair) | empêcher de refaire l'essai | 90 jours, conservé après suppression du compte [LAWYER] |
+| Événements d'usage (ce que tu as vu ou touché, mots fixes, aucun texte ni numéro) | comprendre quelles pages servent | 90 jours, effacés avec le compte [LAWYER : durée] |
 | Reçu de paiement (reçu sur WhatsApp) | activation et comptabilité | [LAWYER : durée comptable] |
 
 **Ce que nous ne gardons pas :** la photo de recherche n'est jamais stockée (analysée puis supprimée). Nous ne vendons pas tes données. Pas d'emailing publicitaire sans ton accord.
@@ -77,6 +79,7 @@ Data controller: [A REMPLIR: name], WhatsApp [A REMPLIR]. Access, correction, de
 | Saved offers (reference, title, link, date; no number or price copied) | your list | until removed or the account is deleted |
 | Telegram alerts: chat_id, consent date, text version (v1) | sending you new offers | until unlinked, /stop or account deletion |
 | Free trial register (HMAC of email and device, no clear email) | preventing a second trial | 90 days, kept after account deletion [LAWYER] |
+| Usage events (what you saw or pressed, fixed words, no text or number) | understanding which pages work | 90 days, erased with the account [LAWYER: duration] |
 | Payment receipt (received on WhatsApp) | activation and accounting | [LAWYER: accounting retention period] |
 
 **What we do not keep:** your search photo is never stored (it is analysed, then dropped). We do not sell your data. No advertising email without your consent.

@@ -48,6 +48,7 @@ WRITES: dict[str, dict[str, tuple[str, ...]]] = {
         "otp_codes": ("DELETE",),
         "sessions": ("DELETE",),
         "trial_claims": ("DELETE",),
+        "events": ("DELETE",),
         "saved_offers": ("DELETE",),
     },
 }
