@@ -18,6 +18,14 @@ Tick each line on the server. Commands are for Ubuntu 24.04 / Debian 12.
   then `sshd -t && systemctl reload ssh`. Keep the first session open until the second login works.
 - [ ] Hosting panel: enable provider snapshots and the console (recovery if SSH breaks).
 
+## 1b. Second factor for the admin (SSH is the only admin door: there is no admin page)
+- [ ] `apt install libpam-google-authenticator`, then as `deploy`: `google-authenticator -t -d -f -r 3 -R 30 -w 3`. Keep the emergency codes OFF the server.
+- [ ] `/etc/pam.d/sshd`: comment out `@include common-auth`, add `auth required pam_google_authenticator.so`.
+- [ ] In `99-lguitou.conf`: `KbdInteractiveAuthentication yes` and `AuthenticationMethods publickey,keyboard-interactive` (password logins stay off).
+- [ ] `sshd -t && systemctl reload ssh`. Keep the first session open; a second login must ask for key AND code.
+- [ ] Turn on 2FA at the hosting provider, the domain registrar and the backup storage: each of them can take the server.
+- [ ] Scheduled deploys or timers never log in over SSH with this user without the code: they run on the server.
+
 ## 2. Firewall (ufw)
 ```sh
 ufw default deny incoming
@@ -64,7 +72,8 @@ bantime.increment = true
 - Weekly and monthly quotas in Postgres, burst limit in Redis (decision 0003 and 0009). Redis down = burst fails open and alerts; quota still holds in Postgres.
 - Caddy caps request bodies at 12 MB. Per-IP limits at the proxy need the `caddy-ratelimit` plugin (custom build): not enabled, add only if the burst limiter is not enough.
 - Real client IP: Caddy sets `X-Forwarded-For`, uvicorn runs with `--proxy-headers` and trusts it because the API port is not published. If the API is ever published, set `--forwarded-allow-ips` to the Caddy address only.
-- Bot detection on search and contact reveal, admin behind 2FA, least-privilege DB users: tracked separately (not part of these files). Until the DB roles exist, the app connects as the owner role.
+- Database: the API and the collector use `lguitou_api` and `lguitou_worker` (no DDL; plans, prices, subscriptions and burst limits are read-only). Only the `admin` tool container holds the owner password.
+- Bot detection on search and contact reveal: tracked separately.
 
 ## 7. After setup
 - [ ] `ssh -o PreferredAuthentications=password deploy@ip` is refused.

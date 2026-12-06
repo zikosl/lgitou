@@ -4,6 +4,8 @@
     python -S scripts/venv_run.py --require-db --test-db lguitou_search_test pytest -q api/tests
     python -S scripts/venv_run.py lguitou_api.db.migrate
 
+    python -S scripts/venv_run.py --require-db --api-role pytest -q api/tests/test_auth.py
+
 -S keeps the global site-packages out of the way. --require-db sets REQUIRE_DB=1
 (a skipped database test becomes a failure). --test-db points the database tests
 at another database of the local server, so two test runs never wipe each other.
@@ -49,6 +51,9 @@ def main(argv: list[str]) -> None:
         option = argv.pop(0)
         if option == "--require-db":
             os.environ["REQUIRE_DB"] = "1"
+        elif option == "--api-role":
+            # API HTTP tests: the app runs with the rights of its database role.
+            os.environ["TEST_API_ROLE"] = "1"
         elif option == "--test-db" and argv:
             test_db = argv.pop(0)
         else:

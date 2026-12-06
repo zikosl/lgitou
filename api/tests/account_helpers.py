@@ -1,11 +1,14 @@
 """A client of the API with accounts on, on the test database. SYNTHETIC."""
 
+import os
 import re
 
 from fastapi.testclient import TestClient
+from psycopg import sql
 
 from lguitou_api import limits
 from lguitou_api.accounts import api as accounts
+from lguitou_api.db import roles
 from lguitou_api.main import app
 
 KEY = "test-key-not-a-secret-0123456789abcdef"
@@ -59,7 +62,13 @@ def login(client: TestClient, mailbox: Mailbox, email: str = "seller@example.tes
 
 def overrides(connect, mailbox: Mailbox, limiter: FakeLimiter) -> dict:
     def connection():
-        yield connect()
+        conn = connect()
+        # TEST_API_ROLE=1: the application runs with the rights of its production
+        # role, while the test itself keeps preparing data as the owner.
+        if os.environ.get("TEST_API_ROLE") == "1":
+            roles.apply(conn)
+            conn.execute(sql.SQL("SET ROLE {}").format(sql.Identifier(roles.API)))
+        yield conn
 
     from lguitou_api.http import connection as real
 

@@ -39,7 +39,7 @@ if [ "$mode" = "--test" ]; then
     sleep 2
   done
   docker exec "$name" psql -U lguitou -d lguitou -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTENSION IF NOT EXISTS pg_trgm;" >/dev/null
-  age -d -i "$identity" "$file" | docker exec -i "$name" pg_restore -U lguitou -d lguitou --no-owner --exit-on-error
+  age -d -i "$identity" "$file" | docker exec -i "$name" pg_restore -U lguitou -d lguitou --no-owner --no-privileges --exit-on-error
   echo "restore-test: restored, checking tables"
   fail=0
   for t in "${CHECK_TABLES[@]}"; do
@@ -73,6 +73,8 @@ echo "restore: stopping api and worker"
 "${COMPOSE[@]}" exec -T postgres psql -U "${POSTGRES_USER:-lguitou}" -d postgres -v ON_ERROR_STOP=1 \
   -c "DROP DATABASE IF EXISTS \"$db\" WITH (FORCE)" -c "CREATE DATABASE \"$db\""
 "${COMPOSE[@]}" exec -T postgres psql -U "${POSTGRES_USER:-lguitou}" -d "$db" -c "CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTENSION IF NOT EXISTS pg_trgm;"
-age -d -i "$identity" "$file" | "${COMPOSE[@]}" exec -T postgres pg_restore -U "${POSTGRES_USER:-lguitou}" -d "$db" --no-owner --exit-on-error
+age -d -i "$identity" "$file" | "${COMPOSE[@]}" exec -T postgres pg_restore -U "${POSTGRES_USER:-lguitou}" -d "$db" --no-owner --no-privileges --exit-on-error
+# The dump is restored without grants: rebuild those of the service roles.
+"${COMPOSE[@]}" run --rm --no-deps admin python -m lguitou_api.db.roles
 echo "restore: done, starting the stack"
 "${COMPOSE[@]}" up -d

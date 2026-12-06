@@ -51,12 +51,13 @@ Sizing in docs/architecture.md: 8 vCPU / 16 GB. Postgres tuning in the compose f
 - Deploy: `ssh deploy@vps 'ENV_FILE=/etc/lguitou/env.prod /srv/lguitou/repo/infra/deploy/deploy.sh'`
 - Roll back: same with `--rollback`. Images of the previous deploy are kept. Migrations are forward-only: a rollback that needs an older schema means restoring a backup (runbook).
 - Logs: `docker compose -f infra/deploy/docker-compose.prod.yml --env-file /etc/lguitou/env.prod logs -f --tail=100 api`
-- Create the first admin / run reports: `docker compose ... run --rm api python -m lguitou_api.accounts.admin --help`
+- Support commands (quote, activate, add-seat) and reports run with the owner role: `docker compose ... run --rm admin python -m lguitou_api.accounts.admin --help`
+- Arrival alerts, once `ALERTS_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME` are filled: `docker compose ... --profile bot up -d bot`
 
 ## Known gaps (tracked, not solved here)
 
 - Embed server (`EMBED_URL`) listens on 127.0.0.1 inside its container only, so it is not wired: each process loads the model itself. With 16 GB this is acceptable for api + worker (the worker frees memory between steps). Wire it later if RAM is tight.
 - Not tested on a real server. The compose file is validated with `docker compose config` only; images were not built on the dev PC (RAM). First real build happens on the VPS.
 - Telethon sessions and the Telegram ingestion mode are outside this stack (the collector reads public pages).
-- Least-privilege DB roles, admin 2FA, bot detection: separate tasks.
+- Database roles: the API and the collector log in with least-privilege roles (`lguitou_api.db.roles`, tested). Admin 2FA is a second factor on SSH, the only admin door (HARDENING.md section 1b), not yet tried on a server. Bot detection: separate task.
 - Cost: report the VPS, domain and backup storage bill monthly to cfo-comptable.

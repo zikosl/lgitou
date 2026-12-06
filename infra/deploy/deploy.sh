@@ -67,7 +67,10 @@ echo "deploy: building $IMAGE_TAG (previous: $old_tag)"
 compose build --pull
 compose up -d --wait postgres redis
 # Migrations are forward-only and idempotent (applied versions are skipped).
-compose run --rm --no-deps api python -m lguitou_api.db.migrate
+compose run --rm --no-deps admin python -m lguitou_api.db.migrate
+compose run --rm --no-deps admin python -m lguitou_api.db.seed
+# Grants of the running services, rebuilt after every migration.
+compose run --rm --no-deps admin python -m lguitou_api.db.roles
 echo "$old_tag" > "$STATE_DIR/previous_tag"
 compose up -d --remove-orphans --wait
 

@@ -58,7 +58,14 @@ services:
     image: lguitou-app:${IMAGE_TAG:-local}
     restart: unless-stopped
     env_file: ${ENV_FILE:?Run through deploy.sh or export ENV_FILE}
-    environment: *app-env
+    # Least privilege (lguitou_api.db.roles): the owner password is overridden.
+    environment:
+      <<: *app-env
+      POSTGRES_USER: lguitou_api
+      POSTGRES_PASSWORD: ${API_DB_PASSWORD:?Set API_DB_PASSWORD in the env file}
+      API_DB_PASSWORD: ""
+      WORKER_DB_PASSWORD: ""
+      TELEGRAM_BOT_TOKEN: ${ALERTS_BOT_TOKEN:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -81,7 +88,13 @@ services:
     restart: unless-stopped
     command: ["python", "-m", "lguitou_ingest.service"]
     env_file: ${ENV_FILE:?Run through deploy.sh or export ENV_FILE}
-    environment: *app-env
+    environment:
+      <<: *app-env
+      POSTGRES_USER: lguitou_worker
+      POSTGRES_PASSWORD: ${WORKER_DB_PASSWORD:?Set WORKER_DB_PASSWORD in the env file}
+      API_DB_PASSWORD: ""
+      WORKER_DB_PASSWORD: ""
+      TELEGRAM_BOT_TOKEN: ""
     depends_on:
       api:
         condition: service_healthy
@@ -89,6 +102,37 @@ services:
       - app_data:/srv/lguitou/data
       - ${CLIP_WEIGHTS_DIR:-./weights}:/srv/lguitou/weights:ro
     mem_limit: 4g
+
+  # Owner role: migrations, seed, roles and the support commands. Never running
+  # by itself: "docker compose run --rm admin python -m ...".
+  admin:
+    image: lguitou-app:${IMAGE_TAG:-local}
+    profiles: ["tools"]
+    env_file: ${ENV_FILE:?Run through deploy.sh or export ENV_FILE}
+    environment: *app-env
+    volumes:
+      - app_data:/srv/lguitou/data
+    mem_limit: 512m
+
+  # Arrival alerts. Started with "--profile bot" once the BotFather token exists.
+  bot:
+    image: lguitou-app:${IMAGE_TAG:-local}
+    profiles: ["bot"]
+    restart: unless-stopped
+    command: ["python", "-m", "lguitou_api.telegram_bot"]
+    env_file: ${ENV_FILE:?Run through deploy.sh or export ENV_FILE}
+    environment:
+      <<: *app-env
+      POSTGRES_USER: lguitou_api
+      POSTGRES_PASSWORD: ${API_DB_PASSWORD:?Set API_DB_PASSWORD in the env file}
+      API_DB_PASSWORD: ""
+      WORKER_DB_PASSWORD: ""
+      TELEGRAM_BOT_TOKEN: ${ALERTS_BOT_TOKEN:-}
+      APP_URL: https://${DOMAIN}
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: 256m
 
   postgres:
     image: pgvector/pgvector:0.8.2-pg16
