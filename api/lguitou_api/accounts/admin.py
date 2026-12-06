@@ -3,6 +3,8 @@
     python -m lguitou_api.accounts.admin show EMAIL
     python -m lguitou_api.accounts.admin reset-devices EMAIL
     python -m lguitou_api.accounts.admin quote EMAIL pro 90
+    python -m lguitou_api.accounts.admin add-seat OWNER_EMAIL MEMBER_EMAIL
+    python -m lguitou_api.accounts.admin remove-seat OWNER_EMAIL MEMBER_EMAIL
     python -m lguitou_api.accounts.admin grant EMAIL pro 30
     python -m lguitou_api.accounts.admin activate EMAIL pro 90
 
@@ -69,6 +71,13 @@ def _give(
             if found is None:
                 raise AdminError(f"no price for {plan_code} {days} days")
             price, founder, locked_at = found.price_id, found.founder, found.locked_at
+        # A seat in someone else's plan is left; their plan is not touched.
+        conn.execute(
+            "DELETE FROM subscription_members m USING subscriptions s "
+            "WHERE s.id = m.subscription_id AND m.user_id = %s "
+            "AND s.owner_user_id IS DISTINCT FROM %s AND s.ends_at > now()",
+            (user_id, user_id),
+        )
         mine = (
             "FROM subscriptions s JOIN subscription_members m "
             "ON m.subscription_id = s.id WHERE m.user_id = %s "
@@ -96,7 +105,74 @@ def _give(
             "user_id) VALUES (%s, 1, %s, %s)",
             (subscription, terms[1], user_id),
         )
+        # The team of a renewed plan comes along: same seats, same end date.
+        conn.execute(
+            "INSERT INTO subscription_members (subscription_id, seat_no, accounts, "
+            "user_id) SELECT %(new)s, m.seat_no, %(accounts)s, m.user_id "
+            "FROM subscription_members m WHERE m.user_id <> %(owner)s "
+            "AND m.seat_no BETWEEN 2 AND %(accounts)s AND m.subscription_id = ("
+            "SELECT id FROM subscriptions WHERE owner_user_id = %(owner)s "
+            "AND plan_code = %(plan)s AND id <> %(new)s "
+            "AND coalesce(cancelled_at, ends_at) >= now() - %(grace)s "
+            "ORDER BY ends_at DESC LIMIT 1)",
+            {"new": subscription, "accounts": terms[1], "owner": user_id,
+             "plan": plan_code, "grace": billing.RENEWAL_GRACE},
+        )
     return subscription, starts, ends
+
+
+def add_seat(conn: psycopg.Connection, owner_id: int, member_id: int) -> int:
+    """Give a team account a seat of the owner's running plan(s). Return seat no."""
+    with conn.transaction():
+        conn.execute(
+            "SELECT 1 FROM users WHERE id IN (%s, %s) ORDER BY id FOR UPDATE",
+            (owner_id, member_id),
+        )
+        running = conn.execute(
+            "SELECT id, accounts FROM subscriptions WHERE owner_user_id = %s "
+            "AND accounts > 1 AND cancelled_at IS NULL AND ends_at > now() "
+            "ORDER BY starts_at",
+            (owner_id,),
+        ).fetchall()
+        if not running:
+            raise AdminError("the owner has no running team plan")
+        if conn.execute(
+            "SELECT 1 FROM subscription_members m JOIN subscriptions s "
+            "ON s.id = m.subscription_id WHERE m.user_id = %s "
+            "AND s.cancelled_at IS NULL AND s.ends_at > now()",
+            (member_id,),
+        ).fetchone():
+            raise AdminError("this account already has a running plan")
+        taken = {
+            row[0]
+            for row in conn.execute(
+                "SELECT seat_no FROM subscription_members "
+                "WHERE subscription_id = ANY(%s)",
+                ([row[0] for row in running],),
+            )
+        }
+        free = [n for n in range(2, running[0][1] + 1) if n not in taken]
+        if not free:
+            raise AdminError("no free seat")
+        for subscription, accounts in running:
+            conn.execute(
+                "INSERT INTO subscription_members (subscription_id, seat_no, "
+                "accounts, user_id) VALUES (%s, %s, %s, %s)",
+                (subscription, free[0], accounts, member_id),
+            )
+    return free[0]
+
+
+def remove_seat(conn: psycopg.Connection, owner_id: int, member_id: int) -> int:
+    """Take a team seat back. Return how many running periods it was in."""
+    if owner_id == member_id:
+        raise AdminError("the owner keeps their seat")
+    return conn.execute(
+        "DELETE FROM subscription_members m USING subscriptions s "
+        "WHERE s.id = m.subscription_id AND s.owner_user_id = %s "
+        "AND m.user_id = %s AND s.ends_at > now()",
+        (owner_id, member_id),
+    ).rowcount
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -110,6 +186,10 @@ def main(argv: list[str] | None = None) -> int:
         give.add_argument("email")
         give.add_argument("plan", choices=("debutant", "pro", "business"))
         give.add_argument("days", type=int, choices=(30, 90))
+    for name in ("add-seat", "remove-seat"):
+        seat = commands.add_parser(name)
+        seat.add_argument("email", help="the owner of the team plan")
+        seat.add_argument("member", help="an account that already signed in once")
     args = parser.parse_args(argv)
 
     try:
@@ -119,6 +199,12 @@ def main(argv: list[str] | None = None) -> int:
             user = find_user(conn, args.email)
             if args.command == "reset-devices":
                 print(f"admin: {devices.reset(conn, user)} device(s) forgotten")
+            elif args.command == "add-seat":
+                number = add_seat(conn, user, find_user(conn, args.member))
+                print(f"admin: seat {number} given")
+            elif args.command == "remove-seat":
+                count = remove_seat(conn, user, find_user(conn, args.member))
+                print(f"admin: seat removed from {count} period(s)")
             elif args.command == "quote":
                 found = billing.quote(conn, user, args.plan, args.days)
                 if found is None:
