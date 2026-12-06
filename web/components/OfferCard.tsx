@@ -86,7 +86,7 @@ export function OfferCard({
           )}
           <p className="meta">
             {offer.min_qty !== null && (
-              <span>
+              <span className="min-qty">
                 {/* Without a unit in the post, the seller is asked to check. */}
                 {text.minQty}: {least ?? `${offer.min_qty} (${text.minQtyUnit})`}
               </span>

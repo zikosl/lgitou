@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لقيتو، الصفحة الرئيسية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Readex+Pro:wght@300;400;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Plan: ultramarine sign-painter world. Sulfur yellow + coral on blue, ivory for the demo. One 3D hero, orbiting product cards. */
+:root{--blue:#1B26D9;--deep:#0E1473;--ink:#070B3B;--ivory:#F5F2E9;--sulfur:#FFD84A;--coral:#FF5A36;--sky:#8FA0FF;
+--display:"Lalezar","Readex Pro",sans-serif;--body:"Readex Pro","Tajawal",sans-serif;--mono:"DM Mono",ui-monospace,monospace}
+*{box-sizing:border-box}
+html{color-scheme:dark;scroll-behavior:smooth}
+body{margin:0;background:var(--blue);color:var(--ivory);font:400 17px/1.7 var(--body);overflow-x:hidden}
+h1,h2,h3,p{margin:0}
+h2{font:400 clamp(40px,6vw,84px)/1.02 var(--display);text-wrap:balance}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--sulfur);outline-offset:3px}
+.wrap{width:min(1180px,100% - 40px);margin-inline:auto}
+.mono{font:500 12px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.btn{display:inline-flex;align-items:center;gap:10px;font:600 17px var(--body);padding:15px 28px;border-radius:999px;border:2px solid var(--ink);background:var(--sulfur);color:var(--ink);box-shadow:4px 4px 0 var(--ink);text-decoration:none;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.btn.alt{background:var(--ivory)}
+.btn.dark{background:var(--ink);color:var(--sulfur);border-color:var(--ink);box-shadow:4px 4px 0 var(--coral)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="cur" aria-hidden="true"></div>
+
+<style>
+#cur{position:fixed;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border:2px solid #fff;border-radius:50%;pointer-events:none;z-index:99;mix-blend-mode:difference;opacity:0;transition:width .2s,height .2s,margin .2s,opacity .3s}
+#cur.on{opacity:1}
+#cur.big{width:64px;height:64px;margin:-32px 0 0 -32px;background:#fff}
+@media (pointer:coarse){#cur{display:none}}
+.nav{position:fixed;top:0;inset-inline:0;z-index:20;padding:14px 0;transition:background .3s}
+.nav.solid{background:rgba(14,20,115,.86);backdrop-filter:blur(10px)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.logo{font:400 38px/1 var(--display);color:var(--sulfur);text-decoration:none;text-shadow:2px 2px 0 var(--ink)}
+.nav ul{display:flex;gap:30px;list-style:none;margin:0;padding:0;font-weight:600;font-size:15px}
+.nav ul a{text-decoration:none;opacity:.85}
+.nav ul a:hover{opacity:1;color:var(--sulfur)}
+.nav .btn{padding:9px 20px;font-size:15px;box-shadow:3px 3px 0 var(--ink)}
+@media (max-width:760px){.nav ul{display:none}}
+</style>
+<header class="nav" id="nav"><div class="wrap">
+  <a class="logo" href="#top" aria-label="لقيتو">لقيتو</a>
+  <ul><li><a href="#demo">جرّب بصورة</a></li><li><a href="#how">كيفاش يخدم</a></li><li><a href="#time">الأسعار مع الوقت</a></li><li><a href="#cta">الدفع</a></li></ul>
+  <a class="btn" href="#cta">ابدا مجانا</a>
+</div></header>
+
+<style>
+.hero{position:relative;min-height:800px;padding:120px 0 90px;overflow:hidden;isolation:isolate}
+#stage{position:absolute;inset:0;z-index:0;touch-action:pan-y}
+#stage canvas{display:block;width:100%;height:100%}
+.hero .wrap{position:relative;z-index:2;pointer-events:none}
+.hero a,.hero button{pointer-events:auto}
+.hero-text{max-width:600px}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--sulfur)}
+.eyebrow i{width:9px;height:9px;border-radius:50%;background:var(--coral);animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.2}}
+.hero h1{font:400 clamp(120px,19vw,270px)/1 var(--display);color:var(--sulfur);text-shadow:.035em .045em 0 var(--ink);margin:0 0 .12em;padding-top:.06em;animation:pop .9s cubic-bezier(.2,1.6,.4,1) both;transform-origin:80% 80%;pointer-events:auto;width:fit-content}
+@keyframes pop{from{transform:scale(.55) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+.hero h1 span{color:var(--coral)}
+.hero .lead{font:400 clamp(26px,3.2vw,40px)/1.25 var(--display);max-width:16em;text-wrap:balance;position:relative;animation:rise .8s .35s cubic-bezier(.2,.8,.2,1) both}
+.hero .sub{margin-top:16px;max-width:30em;color:rgba(245,242,233,.82);animation:rise .8s .5s cubic-bezier(.2,.8,.2,1) both}
+.hero .ctas{display:flex;flex-wrap:wrap;gap:14px;margin-top:28px;animation:rise .8s .65s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{transform:translateY(34px);opacity:0}to{transform:none;opacity:1}}
+.hint{margin-top:26px;color:var(--sky);display:flex;gap:10px;align-items:center}
+.hint svg{width:22px;height:22px;flex:none}
+.badge{position:absolute;z-index:2;top:150px;inset-inline-end:max(20px,calc(50% - 590px));width:124px;height:124px;pointer-events:none}
+.badge svg{width:100%;height:100%;animation:spin 16s linear infinite;overflow:visible}
+.badge text{font:500 11.5px var(--mono);fill:var(--ivory)}
+.badge b{position:absolute;inset:0;display:grid;place-items:center;font:400 34px var(--display);color:var(--coral)}
+@keyframes spin{to{transform:rotate(360deg)}}
+#tip{position:absolute;z-index:3;pointer-events:none;background:var(--ivory);color:var(--ink);padding:6px 12px;border-radius:10px;font:600 13px var(--body);white-space:nowrap;transform:translate(-50%,-140%);opacity:0;transition:opacity .15s;border:2px solid var(--ink)}
+#tip.on{opacity:1}
+#found{position:absolute;z-index:4;left:28px;bottom:28px;width:min(330px,calc(100% - 40px));background:var(--ivory);color:var(--ink);border:2px solid var(--ink);border-radius:18px;padding:18px 20px;box-shadow:6px 6px 0 var(--ink);transform:translateY(24px) scale(.96);opacity:0;pointer-events:none;transition:.35s cubic-bezier(.2,1.4,.4,1)}
+#found.show{transform:none;opacity:1;pointer-events:auto}
+#found h3{font:400 44px/1 var(--display);color:var(--coral)}
+#found .nm{font-weight:700;margin-top:4px}
+#found dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:10px 0 0;font-size:14px}
+#found dt{opacity:.6}#found dd{margin:0;font-family:var(--mono);font-weight:500}
+#found small{display:block;margin-top:10px;opacity:.6;font-size:12px}
+#found .x{position:absolute;top:8px;inset-inline-end:10px;background:none;border:0;font-size:24px;cursor:pointer;color:var(--ink)}
+@media (max-width:820px){
+ .hero{min-height:930px;padding-top:110px}
+ .badge{top:auto;bottom:40px;inset-inline-start:20px;inset-inline-end:auto}
+ #found{left:50%;margin-left:min(-165px,calc(-50% + 20px));bottom:16px}
+}
+</style>
+<main id="top">
+<section class="hero" id="hero">
+  <div id="stage" aria-hidden="true"></div>
+  <div class="badge" aria-hidden="true">
+    <svg viewBox="0 0 124 124"><defs><path id="circ" d="M62 62m-44 0a44 44 0 1 1 88 0a44 44 0 1 1 -88 0"/></defs><text><textPath href="#circ" textLength="272" lengthAdjust="spacing">PHOTO SEARCH · WHOLESALE · DZ ·</textPath></text></svg><b>↗</b>
+  </div>
+  <div class="wrap">
+    <div class="hero-text" id="heroText">
+      <span class="eyebrow mono"><i></i>بحث الجملة بالصورة · الجزائر</span>
+      <h1 aria-label="لقيتو">لقيتو<span>!</span></h1>
+      <p class="lead">صوّر المنتج، ونلقاولك وين تشريه بالجملة.</p>
+      <p class="sub">عروض الجملة اللي تتنشر في قنوات تيليغرام العامة، مجمّعة في بحث واحد. بالصورة ولا بالكلمة، والسعر والكمية قدامك.</p>
+      <div class="ctas"><a class="btn" href="#demo">جرّب بصورة دوك</a><a class="btn alt" href="#how">شوف كيفاش يخدم</a></div>
+      <p class="hint mono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11V5a2 2 0 0 1 4 0v6l5 1v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-4-2l-4-5 2-1 3 2"/></svg>دوّر الماوس، وضغط على أي كارطة</p>
+    </div>
+  </div>
+  <div id="tip"></div>
+  <aside id="found" aria-live="polite"><button class="x" id="foundX" aria-label="سكّر">×</button><h3>لقيتو!</h3><div class="nm" id="fN"></div><dl><dt>سعر القطعة</dt><dd id="fP"></dd><dt>أقل كمية</dt><dd id="fM"></dd><dt>المصدر</dt><dd>قناة تيليغرام</dd></dl><small>عرض مثال، للتصميم فقط.</small></aside>
+</section>
+
+<style>
+.ticker{background:var(--sulfur);color:var(--ink);transform:rotate(-1.6deg) scale(1.04);margin:-34px 0 0;position:relative;z-index:5;border-block:3px solid var(--ink);overflow:hidden;direction:ltr}
+.ticker .row{display:flex;width:max-content;animation:run 38s linear infinite}
+.ticker .row:nth-child(2){animation-direction:reverse;background:var(--ink);color:var(--sulfur)}
+.ticker span{font:400 40px/1 var(--display);padding:14px 28px;display:flex;align-items:center;gap:56px;direction:rtl;white-space:nowrap}
+.ticker span::after{content:"";width:14px;height:14px;background:var(--coral);transform:rotate(45deg)}
+@keyframes run{to{transform:translateX(-50%)}}
+</style>
+<div class="ticker" aria-hidden="true"><div class="row" data-t="1"></div><div class="row" data-t="2"></div></div>
+
+<style>
+.demo{background:var(--ivory);color:var(--ink);padding:150px 0 110px;margin-top:-30px}
+.demo h2{color:var(--ink)}
+.demo .intro{display:grid;grid-template-columns:1.2fr 1fr;gap:30px;align-items:end;margin-bottom:46px}
+.demo .intro p{max-width:28em;opacity:.8}
+.dgrid{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:48px;align-items:start}
+.vf{position:relative;aspect-ratio:1;border-radius:6px;background:var(--deep);overflow:hidden;border:3px solid var(--ink);box-shadow:8px 8px 0 var(--ink)}
+.vf canvas{width:100%;height:100%;display:block}
+.vf .br{position:absolute;width:44px;height:44px;border:5px solid var(--sulfur);transition:.5s cubic-bezier(.2,1.2,.3,1)}
+.vf .tl{top:12px;left:12px;border-right:0;border-bottom:0}.vf .tr{top:12px;right:12px;border-left:0;border-bottom:0}
+.vf .bl{bottom:12px;left:12px;border-right:0;border-top:0}.vf .brr{bottom:12px;right:12px;border-left:0;border-top:0}
+.vf.lock .tl{top:70px;left:70px}.vf.lock .tr{top:70px;right:70px}.vf.lock .bl{bottom:70px;left:70px}.vf.lock .brr{bottom:70px;right:70px}
+.vf.lock .br{border-color:var(--coral)}
+.laser{position:absolute;inset-inline:0;top:0;height:4px;background:var(--sulfur);box-shadow:0 0 24px 6px var(--sulfur);opacity:0}
+.vf.scan .laser{animation:lz 1.5s ease-in-out}
+@keyframes lz{0%{top:0;opacity:1}50%{top:calc(100% - 4px);opacity:1}100%{top:0;opacity:0}}
+.dot{position:absolute;width:9px;height:9px;margin:-4px;border-radius:50%;background:var(--ivory);box-shadow:0 0 0 3px rgba(255,216,74,.5);animation:dp .45s cubic-bezier(.2,1.8,.4,1) both}
+@keyframes dp{from{transform:scale(0)}to{transform:scale(1)}}
+.picks{display:flex;gap:12px;margin:22px 0 18px;flex-wrap:wrap}
+.pick{padding:0;width:84px;height:84px;border-radius:14px;border:3px solid var(--ink);overflow:hidden;background:none;cursor:pointer;transition:transform .15s}
+.pick canvas{width:100%;height:100%;display:block}
+.pick[aria-pressed=true]{outline:4px solid var(--coral);outline-offset:3px;transform:translateY(-4px)}
+.demo .btn{background:var(--ink);color:var(--sulfur);box-shadow:4px 4px 0 var(--coral)}
+.res-h{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:3px solid var(--ink);padding-bottom:12px;margin-bottom:6px}
+.res-h h3{font:400 32px/1.1 var(--display)}
+.tag{font:500 11px var(--mono);background:var(--sulfur);padding:4px 10px;border-radius:999px;border:2px solid var(--ink);white-space:nowrap}
+#resList{list-style:none;margin:0;padding:0;min-height:372px;transition:opacity .25s}
+#resList.busy{opacity:.25}
+#resList li{display:grid;grid-template-columns:64px 1fr auto;gap:16px;align-items:center;padding:14px 0;border-bottom:1.5px dashed rgba(7,11,59,.3);animation:slin .55s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--i)*90ms)}
+@keyframes slin{from{transform:translateX(26px);opacity:0}to{transform:none;opacity:1}}
+#resList canvas{width:64px;height:64px;border-radius:10px;border:2px solid var(--ink)}
+#resList b{display:block;font-weight:700}
+#resList .meta{font:500 12px var(--mono);opacity:.65}
+#resList .bar{height:8px;border-radius:4px;background:rgba(7,11,59,.14);margin-top:8px;overflow:hidden}
+#resList .bar i{display:block;height:100%;background:var(--coral);width:0;animation:fill 1s .2s cubic-bezier(.2,.9,.3,1) forwards}
+@keyframes fill{to{width:var(--m)}}
+#resList .pr{text-align:end;font:500 18px var(--mono)}
+#resList .pr small{display:block;font:400 11px var(--body);opacity:.6}
+@media (max-width:860px){.dgrid,.demo .intro{grid-template-columns:1fr}.dgrid{gap:34px}}
+</style>
+<section class="demo" id="demo">
+ <div class="wrap">
+  <div class="intro"><h2>حط صورة، وشوف شكون يبيعها.</h2><p>اختار منتج من هاذ الأمثلة. القناص يسحب صورته، ويقارنها مع العروض، ويطلعلك الأرخص قدام. الأسماء والأسعار تحت أمثلة للعرض، مش عروض حقيقية.</p></div>
+  <div class="dgrid">
+   <div>
+    <div class="vf lock" id="vf"><canvas id="vfc" width="720" height="720" aria-label="صورة المنتج المختار"></canvas><div class="br tl"></div><div class="br tr"></div><div class="br bl"></div><div class="br brr"></div><div class="laser"></div><div id="dots"></div></div>
+    <div class="picks" id="picks" role="group" aria-label="اختار منتج"></div>
+    <button class="btn" id="scanBtn" type="button">ابدا البحث</button>
+   </div>
+   <div>
+    <div class="res-h"><h3 id="resT">4 عروض تشبه صورتك</h3><span class="tag">أمثلة للتصميم</span></div>
+    <ol id="resList"></ol>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+.how{background:var(--deep);padding:130px 0 150px;position:relative;overflow:hidden}
+.how .grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+.how h2 span{color:var(--sulfur)}
+.how ol{list-style:none;margin:40px 0 0;padding:0;display:grid;gap:26px}
+.how li{display:grid;grid-template-columns:54px 1fr;gap:18px;align-items:start}
+.how li b{font:400 40px/1 var(--display);color:var(--coral)}
+.how li h3{font:400 30px/1.1 var(--display);color:var(--sulfur)}
+.how li p{opacity:.8;margin-top:4px;max-width:26em}
+.isoWrap{height:560px;display:grid;place-items:center;perspective:1500px}
+.iso{--gap:20px;position:relative;width:290px;height:290px;transform-style:preserve-3d;transform:rotateX(58deg) rotateZ(-32deg);transition:transform .6s}
+.isoWrap:hover .iso{transform:rotateX(50deg) rotateZ(-20deg)}
+.pl{position:absolute;inset:0;border:3px solid var(--ink);border-radius:8px;padding:18px;transform:translateZ(calc(var(--i)*var(--gap)));transition:transform .2s;display:flex;flex-direction:column;justify-content:space-between;box-shadow:12px 14px 0 rgba(7,11,59,.55)}
+.pl .mono{opacity:.8}
+.p0{background:var(--ivory);color:var(--ink)}
+.p1{background:var(--sulfur);color:var(--ink)}
+.p2{background:var(--coral);color:var(--ink)}
+.pl canvas{width:100%;flex:1;min-height:0;object-fit:contain}
+.pl table{width:100%;border-collapse:collapse;font:500 14px var(--mono)}
+.pl td{padding:7px 0;border-bottom:1.5px dashed rgba(7,11,59,.45)}
+.pl td:last-child{text-align:end;font-weight:500}
+.pl .big{font:400 46px/1 var(--display)}
+@media (max-width:900px){.how .grid{grid-template-columns:1fr}.isoWrap{height:440px;order:-1}.iso{width:230px;height:230px}}
+</style>
+<section class="how" id="how">
+ <div class="wrap grid">
+  <div>
+   <h2>من صورة وحدة، <span>تخرج بعرض كامل.</span></h2>
+   <ol>
+    <li><b>01</b><div><h3>الصورة</h3><p>نقارنوها مع صور العروض المجمّعة، حتى لو فوقها كتابة ولا لوغو ولا وجه مغطّى.</p></div></li>
+    <li><b>02</b><div><h3>الكلام</h3><p>نقراو نص الإعلان ونطلعو منه السعر وأقل كمية، تتوفر ولا لا.</p></div></li>
+    <li><b>03</b><div><h3>المصدر</h3><p>تلقى القناة الأصلية، تدخلها وتتفاهم مع البائع مباشرة. ما ندخلو بيناتكم.</p></div></li>
+   </ol>
+  </div>
+  <div class="isoWrap"><div class="iso" id="iso">
+   <div class="pl p0" style="--i:0"><span class="mono">01 · الصورة</span><canvas id="isoArt" width="300" height="300"></canvas></div>
+   <div class="pl p1" style="--i:1"><span class="mono">02 · الكلام</span><table><tr><td>السعر</td><td>1 240 دج</td></tr><tr><td>أقل كمية</td><td>12 قطعة</td></tr><tr><td>الحالة</td><td>متوفر</td></tr></table></div>
+   <div class="pl p2" style="--i:2"><span class="mono">03 · المصدر</span><div class="big">قناة<br>تيليغرام</div></div>
+  </div></div>
+ </div>
+</section>
+
+<style>
+.time{background:var(--ink);padding:120px 0 130px}
+.time .head{display:grid;grid-template-columns:1.2fr 1fr;gap:30px;align-items:end;margin-bottom:36px}
+.time h2 em{font-style:normal;color:var(--sulfur)}
+.time .head p{opacity:.8;max-width:28em}
+.panel{background:var(--deep);border:3px solid var(--blue);border-radius:6px;padding:20px 20px 24px}
+.ctl{display:flex;align-items:center;gap:18px;margin-bottom:6px}
+.ctl .btn{padding:9px 20px;font-size:15px;flex:none}
+#day{flex:1;accent-color:var(--sulfur);height:34px;min-width:0;cursor:ew-resize}
+.ctl output{font:500 15px var(--mono);color:var(--sulfur);min-width:92px;text-align:end;direction:rtl}
+#chart{width:100%;height:clamp(280px,42vw,430px);display:block}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}
+.chip{border-radius:10px;padding:12px 16px;border:2px solid var(--blue);background:var(--ink)}
+.chip.low{border-color:var(--sulfur)}
+.chip .n{display:flex;align-items:center;gap:8px;font-size:14px;opacity:.85}
+.chip .n i{width:12px;height:12px;border-radius:3px}
+.chip .v{font:500 22px/1.3 var(--mono);white-space:nowrap}
+.chip .d{font:500 12px var(--mono);opacity:.7}
+.chip .best{font:700 11px var(--body);background:var(--sulfur);color:var(--ink);padding:1px 9px;border-radius:999px;margin-inline-start:auto}
+.alert{margin-top:14px;border-radius:10px;padding:12px 18px;background:rgba(255,90,54,.12);border:2px dashed var(--coral);font-size:15px;display:flex;gap:12px;align-items:center;min-height:56px;transition:background .3s}
+.alert.on{background:var(--coral);color:var(--ink);border-style:solid}
+.note{margin-top:12px;font:500 11px var(--mono);opacity:.55}
+@media (max-width:860px){.time .head{grid-template-columns:1fr}.chips{grid-template-columns:1fr}}
+</style>
+<section class="time" id="time">
+ <div class="wrap">
+  <div class="head"><h2>السعر ما يوقفش. <em>لقيتو يتبعو.</em></h2><p>حرّك الوقت وشوف كيفاش تتبدّل الأسعار بين البائعين. وكي ينزل السعر بزاف، يوصلك تنبيه في تيليغرام.</p></div>
+  <div class="panel">
+   <div class="ctl"><button class="btn" id="play" type="button">وقّف</button><input id="day" type="range" min="0" max="29" step="0.01" value="0" dir="ltr" aria-label="اليوم"><output id="dayOut">اليوم 1</output></div>
+   <canvas id="chart" aria-label="مخطط أسعار ثلاثة بائعين خلال 30 يوم"></canvas>
+   <div class="chips" id="chips"></div>
+   <div class="alert" id="alert">ما كاين حتى تنبيه في هاذ اللحظة.</div>
+   <p class="note">بيانات مثال للتصميم، مش أسعار حقيقية. السعر بالدينار للقطعة.</p>
+  </div>
+ </div>
+</section>
+
+<style>
+.cta{background:var(--sulfur);color:var(--ink);padding:120px 0;position:relative;overflow:hidden}
+.cta .ghost{position:absolute;inset-inline:0;top:50%;transform:translateY(-50%) rotate(-4deg);font:400 clamp(180px,30vw,420px)/.8 var(--display);color:transparent;-webkit-text-stroke:2px rgba(7,11,59,.16);white-space:nowrap;direction:ltr;pointer-events:none;will-change:transform}
+.cta .wrap{position:relative}
+.cta h2{color:var(--ink);max-width:11em}
+.cta p.l{font-size:21px;max-width:24em;margin-top:20px}
+.facts{display:flex;flex-wrap:wrap;gap:14px;margin:34px 0}
+.fact{border:3px solid var(--ink);border-radius:8px;padding:12px 20px;background:var(--ivory);box-shadow:5px 5px 0 var(--ink)}
+.fact small{display:block;font:500 11px var(--mono);opacity:.6;text-transform:uppercase}
+.fact b{font:400 30px/1.1 var(--display)}
+footer{background:var(--ink);padding:36px 0;font-size:14px;opacity:1}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;opacity:.7}
+</style>
+<section class="cta" id="cta">
+ <div class="ghost" aria-hidden="true">LGUITOU</div>
+ <div class="wrap">
+  <h2>ابدا مجانا، وكي تحتاج أكثر طلّع للـ Pro.</h2>
+  <p class="l">النسخة المجانية فيها عدد بحوث في الأسبوع. الـ Pro فيه عدد أكبر في الشهر، وتنبيهات تيليغرام.</p>
+  <div class="facts">
+   <div class="fact"><small>الدفع</small><b>RIP / CCP</b></div>
+   <div class="fact"><small>التفعيل</small><b>5 إلى 45 دقيقة</b></div>
+   <div class="fact"><small>أوقات العمل</small><b>08:00 حتى 24:00</b></div>
+  </div>
+  <a class="btn dark" href="#top">افتح حسابك</a>
+ </div>
+</section>
+</main>
+<footer><div class="wrap"><span>لقيتو · بحث عروض الجملة للتجار الجزائريين</span><span>العروض من قنوات تيليغرام عامة، والتواصل مع البائع مباشرة.</span></div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=id=>document.getElementById(id);
+const num=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const fmt=n=>'\u2066'+num(n)+'\u2069';
+const cur=$('cur');
+
+/* ---------- shared product art (canvas, no remote images) ---------- */
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+const ART={
+ mug(c,f,a){rr(c,-50,-40,80,86,12);c.fillStyle=f;c.fill();c.lineWidth=12;c.strokeStyle=f;c.beginPath();c.arc(36,2,22,-1.3,1.3);c.stroke();c.strokeStyle=a;c.lineWidth=5;c.lineCap='round';for(let i=0;i<2;i++){c.beginPath();c.moveTo(-30+i*30,-52);c.bezierCurveTo(-38+i*30,-62,-22+i*30,-70,-30+i*30,-80);c.stroke()}},
+ bottle(c,f,a){rr(c,-26,-46,52,100,16);c.fillStyle=f;c.fill();rr(c,-14,-72,28,30,6);c.fill();rr(c,-18,-84,36,16,5);c.fillStyle=a;c.fill();c.fillRect(-26,-6,52,26)},
+ bag(c,f,a){c.strokeStyle=f;c.lineWidth=9;c.beginPath();c.arc(0,-34,20,Math.PI,0);c.stroke();c.beginPath();c.moveTo(-42,-30);c.lineTo(42,-30);c.lineTo(52,56);c.lineTo(-52,56);c.closePath();c.fillStyle=f;c.fill();rr(c,-26,4,52,26,6);c.fillStyle=a;c.fill()},
+ watch(c,f,a){c.fillStyle=f;rr(c,-20,-78,40,40,8);c.fill();rr(c,-20,38,40,40,8);c.fill();rr(c,-36,-44,72,88,22);c.fill();rr(c,-26,-34,52,68,14);c.fillStyle=a;c.fill();c.strokeStyle=f;c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(0,0);c.lineTo(0,-20);c.moveTo(0,0);c.lineTo(14,8);c.stroke()},
+ head(c,f,a){c.strokeStyle=f;c.lineWidth=12;c.lineCap='round';c.beginPath();c.arc(0,4,48,Math.PI,0);c.stroke();c.fillStyle=f;rr(c,-62,-2,28,56,12);c.fill();rr(c,34,-2,28,56,12);c.fill();c.fillStyle=a;rr(c,-54,10,12,32,5);c.fill();rr(c,42,10,12,32,5);c.fill()},
+ lamp(c,f,a){c.fillStyle=f;c.beginPath();c.moveTo(-26,-60);c.lineTo(26,-60);c.lineTo(52,-4);c.lineTo(-52,-4);c.closePath();c.fill();c.fillRect(-4,-4,8,64);rr(c,-34,56,68,12,6);c.fill();c.fillStyle=a;c.beginPath();c.ellipse(0,-4,52,8,0,0,7);c.fill()},
+ box(c,f,a){const p=q=>{c.beginPath();q.forEach((z,i)=>i?c.lineTo(z[0],z[1]):c.moveTo(z[0],z[1]));c.closePath();c.fill()};c.fillStyle=a;p([[0,-58],[52,-30],[0,-2],[-52,-30]]);c.fillStyle=f;p([[-52,-30],[0,-2],[0,60],[-52,32]]);c.globalAlpha=.7;p([[52,-30],[0,-2],[0,60],[52,32]]);c.globalAlpha=1},
+ phone(c,f,a){rr(c,-38,-66,76,132,16);c.fillStyle=f;c.fill();rr(c,-26,-52,52,104,8);c.fillStyle=a;c.fill();c.fillStyle=f;c.beginPath();c.arc(-16,-40,6,0,7);c.fill()}
+};
+const PAL=[['#F5F2E9','#1B26D9','#FF5A36'],['#FFD84A','#0E1473','#FF5A36'],['#FF5A36','#070B3B','#FFD84A'],['#8FA0FF','#070B3B','#F5F2E9'],['#0E1473','#F5F2E9','#FFD84A']];
+const PROD=[
+ {k:'mug',n:'ماغ حراري',p:1450,m:12},{k:'head',n:'سماعات بلوتوث',p:2100,m:10},{k:'bag',n:'شنطة ظهر',p:2300,m:6},{k:'watch',n:'ساعة ذكية',p:3200,m:5},
+ {k:'bottle',n:'قارورة ستانلس',p:1900,m:12},{k:'lamp',n:'مصباح طاولة',p:1250,m:20},{k:'box',n:'علبة تخزين',p:700,m:24},{k:'phone',n:'كوفر هاتف',p:380,m:50}
+];
+function drawArt(cv,prod,pal,scale,cx,cy){const c=cv.getContext('2d');c.save();c.translate(cx,cy);c.scale(scale,scale);ART[prod.k](c,pal[1],pal[2]);c.restore()}
+function artTile(size,prod,palIdx,scale){const cv=document.createElement('canvas');cv.width=cv.height=size;const c=cv.getContext('2d'),pal=PAL[palIdx];c.fillStyle=pal[0];c.fillRect(0,0,size,size);drawArt(cv,prod,pal,scale,size/2,size/2+size*.02);return cv}
+
+/* ---------- ticker ---------- */
+document.querySelectorAll('[data-t]').forEach((row,ri)=>{const words=PROD.map(p=>p.n).concat(['جملة','دفعة جاهزة','سعر المصنع']);const list=ri?words.slice().reverse():words;let h='';for(let i=0;i<2;i++)list.forEach(w=>{h+='<span>'+w+'</span>'});row.innerHTML=h});
+
+/* ---------- cursor, nav, scroll ---------- */
+if(cur&&matchMedia('(pointer:fine)').matches){let x=0,y=0,tx=0,ty=0;addEventListener('pointermove',e=>{tx=e.clientX;ty=e.clientY;cur.classList.add('on')},{passive:true});(function f(){x+=(tx-x)*.22;y+=(ty-y)*.22;cur.style.transform='translate('+x+'px,'+y+'px)';requestAnimationFrame(f)})();document.addEventListener('pointerover',e=>{if(e.target.closest)cur.classList.toggle('big',!!e.target.closest('a,button,input'))})}
+const nav=$('nav'),heroText=$('heroText'),iso=$('iso'),how=$('how'),ghost=document.querySelector('.cta .ghost'),cta=$('cta');
+let tick=false;
+function onScroll(){tick=false;const y=scrollY;nav.classList.toggle('solid',y>40);if(!reduce&&y<900)heroText.style.transform='translateY('+(-y*.1)+'px)';
+ const r=how.getBoundingClientRect(),c=r.top+r.height/2-innerHeight/2,p=Math.max(0,1-Math.abs(c)/(innerHeight*.9));iso.style.setProperty('--gap',(14+p*140)+'px');
+ if(!reduce&&ghost){const q=cta.getBoundingClientRect();ghost.style.transform='translateY(-50%) rotate(-4deg) translateX('+((q.top-innerHeight/2)*.35)+'px)'}}
+addEventListener('scroll',()=>{if(!tick){tick=true;requestAnimationFrame(onScroll)}},{passive:true});onScroll();
+
+/* ---------- 3D hero ---------- */
+function hero(){
+ const host=$('stage');if(!host||typeof THREE==='undefined')return;
+ let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})}catch(e){return}
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.outputEncoding=THREE.sRGBEncoding;renderer.setClearColor(0x000000,0);host.appendChild(renderer.domElement);
+ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(45,1,.1,100);camera.position.z=12;
+ const root=new THREE.Group(),tilt=new THREE.Group(),spin=new THREE.Group();scene.add(root);root.add(tilt);tilt.add(spin);
+ /* core: wire sphere + rings */
+ const core=new THREE.Mesh(new THREE.IcosahedronGeometry(1.7,1),new THREE.MeshBasicMaterial({color:0xFFD84A,wireframe:true,transparent:true,opacity:.55}));root.add(core);
+ const ringA=new THREE.Mesh(new THREE.TorusGeometry(2.5,.014,8,160),new THREE.MeshBasicMaterial({color:0xF5F2E9,transparent:true,opacity:.7}));ringA.rotation.x=1.2;root.add(ringA);
+ const ringB=ringA.clone();ringB.scale.setScalar(1.18);ringB.rotation.set(.5,0,1);ringB.material=new THREE.MeshBasicMaterial({color:0xFF5A36,transparent:true,opacity:.75});root.add(ringB);
+ /* dust */
+ const N=420,pos=new Float32Array(N*3);for(let i=0;i<N;i++){const r=6+Math.random()*7,a=Math.random()*6.283,b=Math.acos(2*Math.random()-1);pos[i*3]=r*Math.sin(b)*Math.cos(a);pos[i*3+1]=r*Math.cos(b);pos[i*3+2]=r*Math.sin(b)*Math.sin(a)}
+ const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(pos,3));const dust=new THREE.Points(dg,new THREE.PointsMaterial({color:0xF5F2E9,size:.05,transparent:true,opacity:.55}));tilt.add(dust);
+ /* cards */
+ const cards=[],fronts=[];
+ function cardTex(prod,pi,idx){const cv=document.createElement('canvas');cv.width=256;cv.height=320;const c=cv.getContext('2d'),pal=PAL[pi];
+  rr(c,0,0,256,320,22);c.fillStyle=pal[0];c.fill();c.save();rr(c,0,0,256,320,22);c.clip();c.fillStyle='rgba(7,11,59,.08)';c.fillRect(0,0,256,46);c.restore();
+  c.fillStyle=pal[1];c.font='500 13px "DM Mono",monospace';c.textAlign='left';c.fillText('DZ-'+String(idx+1).padStart(2,'0'),18,29);
+  c.save();c.translate(128,138);ART[prod.k](c,pal[1],pal[2]);c.restore();
+  rr(c,16,258,224,46,14);c.fillStyle=pal[1];c.fill();c.fillStyle=pal[0];c.font='600 24px "Readex Pro",sans-serif';c.textAlign='center';c.textBaseline='middle';c.direction='ltr';c.fillText(num(prod.p)+' دج',128,282);
+  const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+ function build(){
+  const NC=16,R=4.4,GA=2.39996;
+  for(let i=0;i<NC;i++){
+   const prod=PROD[i%PROD.length],y=1-2*(i+.5)/NC,r=Math.sqrt(1-y*y),ph=i*GA,home=new THREE.Vector3(Math.cos(ph)*r,y,Math.sin(ph)*r).multiplyScalar(R);
+   const g=new THREE.Group(),geo=new THREE.PlaneGeometry(1.5,1.875);
+   const front=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:cardTex(prod,(i*2+Math.floor(i/5))%PAL.length,i),transparent:true,side:THREE.FrontSide}));
+   const back=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0x0E1473,transparent:true,side:THREE.BackSide}));
+   const hl=new THREE.Mesh(new THREE.PlaneGeometry(1.64,2.02),new THREE.MeshBasicMaterial({color:0xFFD84A,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));hl.position.z=-.01;
+   g.add(hl,back,front);g.position.copy(home);g.lookAt(home.clone().multiplyScalar(2));
+   const c={g,front,back,hl,prod,home:home.clone(),hq:g.quaternion.clone(),s:1,o:1,ping:0};front.userData.c=c;cards.push(c);fronts.push(front);spin.add(g)}
+ }
+ /* layout */
+ const off=new THREE.Vector2();let base=1;
+ function layout(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  const vh=2*Math.tan(camera.fov*Math.PI/360)*camera.position.z,vw=vh*camera.aspect;
+  if(camera.aspect>1.05){off.set(-vw*.19,0);base=Math.min(1,vw/15)}else{off.set(0,-vh*.2);base=Math.max(.5,Math.min(.85,vw/7.5))}
+  root.position.set(off.x,off.y,0);root.scale.setScalar(base);if(!running)render()}
+ /* interaction */
+ const mouse=new THREE.Vector2(9,9),ray=new THREE.Raycaster(),tip=$('tip'),found=$('found');let hover=null,sel=null,inside=false,moved=false,px=0,py=0;
+ function setSel(c){sel=c;if(c){$('fN').textContent=c.prod.n;$('fP').textContent=fmt(c.prod.p)+' دج';$('fM').textContent=c.prod.m+' قطعة';found.classList.add('show')}else found.classList.remove('show')}
+ host.addEventListener('pointermove',e=>{const r=host.getBoundingClientRect();px=e.clientX-r.left;py=e.clientY-r.top;mouse.set(px/r.width*2-1,-(py/r.height)*2+1);inside=true;moved=true},{passive:true});
+ host.addEventListener('pointerleave',()=>{inside=false;mouse.set(9,9);moved=true});
+ host.addEventListener('click',()=>{if(hover)setSel(hover===sel?null:hover);else setSel(null);if(reduce)render()});
+ $('foundX').addEventListener('click',()=>setSel(null));addEventListener('keydown',e=>{if(e.key==='Escape')setSel(null)});
+ /* loop */
+ const clock=new THREE.Clock(),qa=new THREE.Quaternion(),qb=new THREE.Quaternion(),va=new THREE.Vector3();let running=false,vis=true,lastPing=0,tx=0,ty=0;
+ function render(){renderer.render(scene,camera)}
+ function frame(){
+  if(!running)return;requestAnimationFrame(frame);
+  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,k=1-Math.exp(-dt*6);
+  if(inside){tx=mouse.x*.45;ty=-mouse.y*.25}else{tx=0;ty=0}
+  tilt.rotation.y+=(tx-tilt.rotation.y)*k*.6;tilt.rotation.x+=(ty-tilt.rotation.x)*k*.6;
+  spin.rotation.y+=dt*(sel?.03:.12);core.rotation.y+=dt*.35;core.rotation.x+=dt*.12;ringA.rotation.z+=dt*.5;ringB.rotation.z-=dt*.4;dust.rotation.y+=dt*.02;
+  const sc=1+Math.sin(t*2)*.015;core.scale.setScalar(sc);
+  if(moved){moved=false;ray.setFromCamera(mouse,camera);const hit=inside?ray.intersectObjects(fronts)[0]:null;const nh=hit?hit.object.userData.c:null;if(nh!==hover){hover=nh;host.style.cursor=nh?'pointer':'';if(cur)cur.classList.toggle('big',!!nh)}
+   if(hover){tip.textContent=hover.prod.n+' · '+fmt(hover.prod.p)+' دج';tip.style.left=px+'px';tip.style.top=py+'px';tip.classList.add('on')}else tip.classList.remove('on')}
+  if(t-lastPing>2.2){lastPing=t;const c=cards[Math.floor(Math.random()*cards.length)];if(c!==sel)c.ping=1}
+  spin.updateMatrixWorld(true);spin.getWorldQuaternion(qa);qa.invert();
+  for(const c of cards){
+   const isSel=c===sel;let tp=c.home,tq=c.hq,ts=1,to=sel&&!isSel?.3:1;
+   if(isSel){va.set(off.x,off.y,3);tp=spin.worldToLocal(va.clone());tq=qa;ts=1.55/base}else if(c===hover)ts=1.12;
+   c.g.position.lerp(tp,k);c.g.quaternion.slerp(tq,k);c.s+=(ts-c.s)*k;c.g.scale.setScalar(c.s);
+   c.o+=(to-c.o)*k;c.front.material.opacity=c.o;c.back.material.opacity=c.o;
+   c.ping=Math.max(0,c.ping-dt*.9);const hv=(c===hover||isSel)?1:0;c.hl.material.opacity=Math.max(hv,c.ping*.8)*c.o}
+  render()};
+ function start(){if(running||reduce)return;running=true;clock.getDelta();frame()}
+ new IntersectionObserver(es=>{vis=es[0].isIntersecting;if(vis)start();else running=false},{threshold:0}).observe(host);
+ const fontWait=Promise.race([Promise.all([document.fonts.load('600 24px "Readex Pro"','دج 1'),document.fonts.load('500 13px "DM Mono"','DZ-01')]),new Promise(r=>setTimeout(r,1800))]).catch(()=>{});
+ fontWait.then(()=>{build();layout();render();if(!reduce&&vis)start()});
+ addEventListener('resize',layout);
+}
+hero();
+
+/* ---------- demo ---------- */
+(function(){
+ const picks=$('picks'),vf=$('vf'),vfc=$('vfc'),list=$('resList'),dots=$('dots'),btn=$('scanBtn'),title=$('resT');
+ const demoIdx=[0,1,3],thumbs=[];let cur0=0,busy=false,timer=0;
+ function sceneBg(prod,pi){const c=vfc.getContext('2d'),pal=PAL[pi];c.clearRect(0,0,720,720);c.fillStyle=pal[0];c.fillRect(0,0,720,720);
+  c.fillStyle='rgba(7,11,59,.07)';for(let i=0;i<9;i++){c.fillRect(0,i*90,720,2);c.fillRect(i*90,0,2,720)}
+  drawArt(vfc,prod,pal,3.1,360,380)}
+ const PI_=[1,2,3];
+ demoIdx.forEach((di,n)=>{const b=document.createElement('button');b.className='pick';b.type='button';b.setAttribute('aria-label',PROD[di].n);b.setAttribute('aria-pressed',n===0?'true':'false');
+  const cv=artTile(168,PROD[di],PI_[n],1.1);b.appendChild(cv);b.addEventListener('click',()=>{select(n,true)});picks.appendChild(b)});
+ function rngf(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+ function results(n){const prod=PROD[demoIdx[n]],R=rngf(11+n*7),rows=[];const ms=[97,92,86,79],moq=[prod.m,prod.m*2,Math.max(5,Math.round(prod.m/2)),prod.m*4];
+  for(let i=0;i<4;i++){const price=Math.round(prod.p*(.84+R()*.3)/10)*10;rows.push({m:ms[i]-Math.floor(R()*2),price,moq:moq[i],h:'@exemple_gros_'+(i+1+n*4),pi:(PI_[n]+i)%PAL.length})}
+  rows.sort((a,b)=>b.m-a.m);
+  list.innerHTML='';rows.forEach((r,i)=>{const li=document.createElement('li');li.style.setProperty('--i',i);
+   const cv=document.createElement('canvas');cv.width=cv.height=128;const c2=artTile(128,prod,PI_[n],.62);cv.getContext('2d').drawImage(c2,0,0);
+   const mid=document.createElement('div');mid.innerHTML='<b>'+prod.n+(i===0?' · الأرخص':'')+'</b><span class="meta">'+r.h+' · أقل كمية '+r.moq+'</span><div class="bar" role="img" aria-label="تطابق '+r.m+'%"><i style="--m:'+r.m+'%"></i></div>';
+   const pr=document.createElement('div');pr.className='pr';pr.innerHTML=fmt(r.price)+'<small>دج · تطابق \u2066'+r.m+'%\u2069</small>';
+   li.append(cv,mid,pr);list.appendChild(li)});
+  title.textContent='4 عروض تشبه صورتك'}
+ function select(n,run){cur0=n;[...picks.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===n?'true':'false'));sceneBg(PROD[demoIdx[n]],PI_[n]);if(run)scan();else{results(n);dots.innerHTML=''}}
+ function scan(){if(busy)return;busy=true;dots.innerHTML='';list.classList.add('busy');title.textContent='جاري البحث…';btn.disabled=true;
+  if(reduce){finish();return}
+  vf.classList.remove('scan','lock');void vf.offsetWidth;vf.classList.add('scan');
+  const R=rngf(5+cur0);for(let i=0;i<22;i++){const d=document.createElement('i');d.className='dot';d.style.left=(26+R()*48)+'%';d.style.top=(24+R()*52)+'%';d.style.animationDelay=(.15+i*.055)+'s';dots.appendChild(d)}
+  clearTimeout(timer);timer=setTimeout(()=>{vf.classList.add('lock');timer=setTimeout(finish,700)},1500)}
+ function finish(){results(cur0);list.classList.remove('busy');btn.disabled=false;busy=false;vf.classList.remove('scan');vf.classList.add('lock')}
+ btn.addEventListener('click',()=>scan());
+ const go=()=>select(0,false);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go);else go();
+})();
+
+/* ---------- isometric layer art ---------- */
+(function(){const cv=$('isoArt');if(!cv)return;const c=cv.getContext('2d');c.fillStyle='#F5F2E9';c.fillRect(0,0,300,300);c.save();c.translate(150,150);c.scale(1.5,1.5);ART.mug(c,'#1B26D9','#FF5A36');c.restore()})();
+
+/* ---------- 4D price chart ---------- */
+(function(){
+ const cv=$('chart'),c=cv.getContext('2d'),slider=$('day'),playBtn=$('play'),out=$('dayOut'),chips=$('chips'),alertEl=$('alert');
+ const D=30;function rngf(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+ const R=rngf(7),S=[{n:'البائع أ',c:'#FFD84A',p:[]},{n:'البائع ب',c:'#FF5A36',p:[]},{n:'البائع ج',c:'#8FA0FF',p:[]}];
+ for(let d=0;d<D;d++){S[0].p.push(Math.round((1840-d*6+(R()-.5)*50)/10)*10);S[1].p.push(Math.round((1710+(R()-.5)*40-(d>=19?155:0))/10)*10);S[2].p.push(Math.round((1960-(d>8?(d-8)*8:0)+(R()-.5)*60)/10)*10)}
+ const alerts=[];S.forEach(s=>{for(let d=1;d<D;d++){const dr=(s.p[d-1]-s.p[d])/s.p[d-1];if(dr>.06)alerts.push({d,n:s.n,pct:Math.round(dr*100),v:s.p[d]})}});
+ const MIN=1450,MAX=2080;let day=0,playing=false,last=0,lastInt=-1,dpr=1,W=0,H=0;
+ chips.innerHTML=S.map((s,i)=>'<div class="chip" data-i="'+i+'"><div class="n"><i style="background:'+s.c+'"></i>'+s.n+'<span class="best" hidden>الأرخص</span></div><div class="v"></div><div class="d"></div></div>').join('');
+ const chipEls=[...chips.children];
+ function size(){dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr}
+ function val(s,d){const a=Math.floor(d),b=Math.min(D-1,a+1),f=d-a;return s.p[a]+(s.p[b]-s.p[a])*f}
+ function draw(){
+  if(cv.clientWidth!==W||cv.clientHeight!==H)size();c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+  const L=62,Rt=44,T=34,B=38,x=i=>L+(W-L-Rt)*i/(D-1),y=v=>T+(H-T-B)*(1-(v-MIN)/(MAX-MIN));
+  c.direction='ltr';c.font='500 11px "DM Mono",monospace';c.textAlign='right';c.fillStyle='rgba(245,242,233,.55)';c.strokeStyle='rgba(245,242,233,.12)';c.lineWidth=1;
+  for(let v=1500;v<=2000;v+=250){c.beginPath();c.moveTo(L,y(v));c.lineTo(W-Rt+30,y(v));c.stroke();c.fillText(num(v),L-10,y(v)+4)}
+  c.textAlign='center';for(let d=0;d<D;d+=5)c.fillText(String(d+1),x(d),H-12);
+  for(let k=2;k>=0;k--){const s=S[k],ox=k*11,oy=-k*13;
+   c.beginPath();for(let i=0;i<D;i++){const px=x(i)+ox,py=y(s.p[i])+oy;i?c.lineTo(px,py):c.moveTo(px,py)}
+   const path=new Path2D();path.moveTo(x(0)+ox,y(s.p[0])+oy);for(let i=1;i<D;i++)path.lineTo(x(i)+ox,y(s.p[i])+oy);
+   const fill=new Path2D(path);fill.lineTo(x(D-1)+ox,H-B+oy);fill.lineTo(x(0)+ox,H-B+oy);fill.closePath();
+   const g=c.createLinearGradient(0,T,0,H-B);g.addColorStop(0,s.c+'66');g.addColorStop(1,s.c+'00');c.fillStyle=g;c.fill(fill);
+   c.lineJoin='round';c.lineCap='round';c.save();c.translate(0,7);c.strokeStyle='rgba(7,11,59,.55)';c.lineWidth=4;c.stroke(path);c.restore();
+   c.strokeStyle=s.c;c.lineWidth=3.5;c.stroke(path)}
+  const px=x(day);c.setLineDash([5,5]);c.strokeStyle='rgba(245,242,233,.7)';c.lineWidth=1.5;c.beginPath();c.moveTo(px,T-10);c.lineTo(px,H-B);c.stroke();c.setLineDash([]);
+  S.forEach((s,k)=>{c.beginPath();c.arc(x(day)+k*11,y(val(s,day))-k*13,7,0,7);c.fillStyle=s.c;c.fill();c.lineWidth=3;c.strokeStyle='#0E1473';c.stroke()});
+  c.fillStyle='#FFD84A';c.font='500 12px "DM Mono",monospace';c.textAlign='center';c.fillText('D'+(Math.round(day)+1),px,T-16)}
+ function readout(){const d=Math.round(day);if(d===lastInt)return;lastInt=d;out.textContent='اليوم '+(d+1);
+  const vals=S.map(s=>s.p[d]),min=Math.min(...vals);
+  chipEls.forEach((el,i)=>{const dv=((vals[i]-S[i].p[0])/S[i].p[0]*100);el.querySelector('.v').textContent=fmt(vals[i])+' دج';el.querySelector('.d').textContent='\u2066'+(dv>0?'+':'')+dv.toFixed(1)+'%\u2069 من اليوم 1';el.classList.toggle('low',vals[i]===min);el.querySelector('.best').hidden=vals[i]!==min});
+  const a=alerts.filter(z=>d>=z.d&&d<z.d+4).pop();alertEl.classList.toggle('on',!!a);alertEl.textContent=a?'تنبيه تيليغرام وصل: '+a.n+' نزّل السعر بـ '+a.pct+'% وصبح '+fmt(a.v)+' دج.':'ما كاين حتى تنبيه في هاذ اللحظة.'}
+ function setDay(v){day=Math.max(0,Math.min(D-1,v));slider.value=day;draw();readout()}
+ slider.addEventListener('input',()=>{playing=false;playBtn.textContent='شغّل';setDay(parseFloat(slider.value))});
+ playBtn.addEventListener('click',()=>{playing=!playing;playBtn.textContent=playing?'وقّف':'شغّل';if(playing){last=performance.now();loop()}});
+ function loop(){if(!playing)return;const n=performance.now(),dt=(n-last)/1000;last=n;let v=day+dt*2.4;if(v>=D-1)v=0;setDay(v);requestAnimationFrame(loop)}
+ addEventListener('resize',()=>{size();draw()});
+ function ready(){size();setDay(0);playBtn.textContent='شغّل'}
+ (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(ready);
+ if(!reduce)new IntersectionObserver((es,o)=>{if(es[0].isIntersecting){o.disconnect();playing=true;playBtn.textContent='وقّف';last=performance.now();loop()}},{threshold:.45}).observe(cv);
+})();
+})();
+</script>
+</body>
+</html>

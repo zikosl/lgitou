@@ -6,6 +6,6 @@ import { spawnSync } from "node:child_process";
 const result = spawnSync("npx", ["next", "build"], {
   stdio: "inherit",
   shell: true,
-  env: { ...process.env, NEXT_PUBLIC_PAYEE_NAME: "Test Payee" },
+  env: { ...process.env, NEXT_PUBLIC_PAYEE_NAME: "Test Payee", NEXT_DIST_DIR: ".next-e2e" },
 });
 process.exit(result.status ?? 1);

@@ -84,3 +84,11 @@ Tertib (0005): 08, P60, 07, 10, 11 photo, 13, 09, 11 texte, 12.
 
 ## 0012 GEMINI
 - [x] (2026-12-06: test reel 30 posts 30/30 valid) Ajouter Gemini comme fournisseur d'extraction dans llm.py: LLM_PROVIDER=gemini ou anthropic, cle GEMINI_API_KEY lue depuis .env, meme schema JSON strict, tests avec faux client, cout recalcule avec les prix officiels Gemini (a verifier sur le site), garder LLM_BUDGET_USD. Ne jamais afficher la cle dans les logs. Puis tester sur 30 posts reels de data/sample.
+
+## 0015 REDESIGN HOME (priorite 1, Mounir l'a approuve le 2026-12-06)
+Le site actuel parait template/generique. Modele approuve: docs/design/home-prototype.html (une page HTML autonome, a ouvrir dans le navigateur). Lire docs/design/REDESIGN.md d'abord.
+- [x] D1 appliquer la direction visuelle du modele a TOUT le site web/ (ar/fr/en, RTL): couleurs (bleu #1B26D9, jaune #FFD84A, corail #FF5A36, ivoire #F5F2E9, encre #070B3B), polices (Lalezar titres, Readex Pro texte, DM Mono chiffres), boutons style enseigne (bord encre + ombre decalee). Plus de gris/bleu par defaut.
+- [x] D2 page d'accueil: reprendre le modele: hero 3D (three.js, cartes produits en orbite autour d'une sphere fil de fer, survol + clic = panneau "لقيتو!"), bandeau defilant, demo photo (laser + resultats), couches 2.5D, graphique prix 30 jours avec curseur temps et alerte Telegram, section paiement RIP/CCP. Brancher la demo sur la VRAIE recherche de l'API quand c'est possible (sinon garder les exemples marques "exemple").
+- [x] D3 three.js charge a la demande seulement sur l'accueil (import dynamique), pause hors ecran, prefers-reduced-motion respecte, fallback sans WebGL (cartes CSS), mobile fluide. Pas de regression de perf: Lighthouse mobile >= 80 sur /ar.
+- [x] D4 appliquer le meme style a /today, /pricing, /account, /saved, /alerts (cartes d'offres: grande image, prix en DA bien visible, quantite minimale, bouton contacter). Garder tous les tests et la logique existants.
+- [x] D5 verifier: ar/fr/en, RTL, mobile 390px et bureau, contraste lisible, npm run build propre, tests verts. Capture avant/apres dans docs/review/redesign.md. Ne rien pousser en ligne (pas de VPS).

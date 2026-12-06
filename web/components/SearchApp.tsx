@@ -1,15 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 
 import { SearchError, searchName, searchPhoto, type ErrorCode } from "../lib/api.ts";
 import { START, type Box } from "../lib/crop.ts";
 import { direction, type Dictionary, type Lang } from "../lib/i18n.ts";
+import { HOME } from "../lib/home-text.ts";
 import { cropPhoto } from "../lib/image.ts";
 import { track } from "../lib/track.ts";
 import type { SearchResults } from "../lib/types.ts";
 import { Cropper } from "./Cropper.tsx";
+import { HeroStage } from "./home/HeroStage.tsx";
+import { Layers } from "./home/Layers.tsx";
+import { PayBlock, Ticker } from "./home/PayBlock.tsx";
+import { PhotoDemo } from "./home/PhotoDemo.tsx";
+import { PriceChart } from "./home/PriceChart.tsx";
 import { HomeStatus, TrialBanner } from "./HomeStatus.tsx";
 import { Login } from "./Login.tsx";
 import { useMe } from "./useMe.ts";
@@ -34,6 +40,7 @@ export function SearchApp({ lang, text }: { lang: Lang; text: Dictionary }) {
   // Only the answer of the latest search is shown.
   const latest = useRef(0);
   const again = useRef<() => Promise<SearchResults>>(null);
+  const picker = useRef<HTMLInputElement>(null);
 
   // The phone's back button returns to the start, not out of the application.
   const open = useCallback((next: View) => {
@@ -152,7 +159,18 @@ export function SearchApp({ lang, text }: { lang: Lang; text: Dictionary }) {
     return (
       <section aria-live="polite">
         {back}
-        {state.status === "loading" && <p className="loading">{text.loading}</p>}
+        {state.status === "loading" && (
+          <>
+            {kind === "photo" && photo && (
+              <div className="scan" aria-hidden="true">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photo.url} alt="" />
+                <i className="laser" />
+              </div>
+            )}
+            <p className="loading">{text.loading}</p>
+          </>
+        )}
         {state.status === "error" && state.code === "auth_required" && (
           // The photo or the words stay in memory: the search goes on by itself.
           <Login
@@ -197,57 +215,90 @@ export function SearchApp({ lang, text }: { lang: Lang; text: Dictionary }) {
     );
   }
 
+  const home = HOME[lang];
   return (
-    <section className="home">
-      <h1>{text.tagline}</h1>
-      <p>{text.subtitle}</p>
-      <p className="strong">{text.contactFree}</p>
-      <HomeStatus lang={lang} text={text} me={me} />
-      <label className="primary photo">
-        {text.photoButton}
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          className="visually-hidden"
-          onChange={(event) => {
-            choose(event.target.files?.[0]);
-            // The same file can be chosen again.
-            event.target.value = "";
-          }}
-        />
-      </label>
-      <p className="hint">{text.privacy}</p>
-      <form
-        className="name"
-        role="search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const words = query.trim();
-          if (words) void run(() => searchName(words), "name");
-        }}
-      >
-        <label htmlFor="q">{text.orName}</label>
-        <div>
-          <input
-            id="q"
-            type="search"
-            // Empty: the placeholder follows the page. Typed: the words decide.
-            dir={query ? "auto" : direction(lang)}
-            value={query}
-            maxLength={200}
-            placeholder={text.placeholder}
-            enterKeyHint="search"
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          <button type="submit">{text.searchButton}</button>
+    <div className="home">
+      <section className="hero">
+        <div className="wrap hero-grid">
+          <div className="hero-text">
+            <p className="eyebrow">{home.eyebrow}</p>
+            <p className="wordmark" aria-hidden="true">
+              {text.brand}
+              <span>!</span>
+            </p>
+            <h1>
+              {text.tagline.split("…").map((part, index) => (
+                <Fragment key={part}>
+                  {index > 0 && <span>…</span>}
+                  {part}
+                </Fragment>
+              ))}
+            </h1>
+            <p>{text.subtitle}</p>
+            <p className="strong">{text.contactFree}</p>
+            <HomeStatus lang={lang} text={text} me={me} />
+          <label className="primary photo">
+            {text.photoButton}
+            <input
+              ref={picker}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="visually-hidden"
+              onChange={(event) => {
+                choose(event.target.files?.[0]);
+                // The same file can be chosen again.
+                event.target.value = "";
+              }}
+            />
+          </label>
+          <p className="hint">{text.privacy}</p>
+          <form
+            className="name"
+            role="search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const words = query.trim();
+              if (words) void run(() => searchName(words), "name");
+            }}
+          >
+            <label htmlFor="q">{text.orName}</label>
+            <div>
+              <input
+                id="q"
+                type="search"
+                // Empty: the placeholder follows the page. Typed: the words decide.
+                dir={query ? "auto" : direction(lang)}
+                value={query}
+                maxLength={200}
+                placeholder={text.placeholder}
+                enterKeyHint="search"
+                onChange={(event) => setQuery(event.target.value)}
+              />
+              <button type="submit">{text.searchButton}</button>
+            </div>
+          </form>
+          <Link href={`/${lang}/today`} className="today-link">
+            {text.today.link}
+          </Link>
+          <Link href={`/${lang}/saved`} className="today-link">
+            {text.saved.link}
+          </Link>
+          </div>
+          <HeroStage lang={lang} home={home} />
         </div>
-      </form>
-      <Link href={`/${lang}/today`} className="today-link">
-        {text.today.link}
-      </Link>
-      <Link href={`/${lang}/saved`} className="today-link">
-        {text.saved.link}
-      </Link>
-    </section>
+      </section>
+      <Ticker home={home} />
+      <PhotoDemo
+        lang={lang}
+        home={home}
+        onOwn={() => {
+          window.scrollTo(0, 0);
+          picker.current?.click();
+        }}
+      />
+      <Layers lang={lang} home={home} />
+      <PriceChart lang={lang} home={home} />
+      <PayBlock lang={lang} home={home} />
+    </div>
   );
 }

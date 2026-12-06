@@ -1,3 +1,8 @@
+import "@fontsource/dm-mono/500.css";
+import "@fontsource/lalezar/400.css";
+import "@fontsource/readex-pro/400.css";
+import "@fontsource/readex-pro/600.css";
+import "@fontsource/readex-pro/700.css";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,7 +21,7 @@ export function generateStaticParams() {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0f5c4a",
+  themeColor: "#1B26D9",
 };
 
 export async function generateMetadata({
@@ -46,23 +51,25 @@ export default async function Layout({
     <html lang={lang === "ar" ? "ar-DZ" : lang} dir={direction(lang)}>
       <body>
         <header className="top">
-          <Link href={`/${lang}`} className="brand">
-            {text.brand}
-          </Link>
-          <nav className="languages">
-            <Link href={`/${lang}/pricing`} className="account-link">
-              {text.pricing.link}
+          <div className="top-inner">
+            <Link href={`/${lang}`} className="brand">
+              {text.brand}
             </Link>
-            <Link href={`/${lang}/account`} className="account-link">
-              {text.account.title}
-            </Link>
-            {LANGS.filter((other) => other !== lang).map((other) => (
-              // A full page load: the <html> direction changes with the language.
-              <a key={other} href={`/${other}`} lang={other} hrefLang={other}>
-                {NAMES[other]}
-              </a>
-            ))}
-          </nav>
+            <nav className="languages">
+              <Link href={`/${lang}/pricing`} className="account-link">
+                {text.pricing.link}
+              </Link>
+              <Link href={`/${lang}/account`} className="account-link">
+                {text.account.title}
+              </Link>
+              {LANGS.filter((other) => other !== lang).map((other) => (
+                // A full page load: the <html> direction changes with the language.
+                <a key={other} href={`/${other}`} lang={other} hrefLang={other}>
+                  {NAMES[other]}
+                </a>
+              ))}
+            </nav>
+          </div>
         </header>
         <main>{children}</main>
         <footer className="disclaimer">

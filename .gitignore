@@ -28,6 +28,7 @@ dist/
 # Node (web/)
 node_modules/
 .next/
+.next-*/
 web/out/
 web/next-env.d.ts
 web/test-results/

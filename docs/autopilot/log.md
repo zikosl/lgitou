@@ -161,3 +161,43 @@ RESUME 0014: stop seulement bug dur, disque < 1 GB, meme erreur 2x
 2026-12-06 · autopilot · CHAPTER END Gate 2 · verdict head-manager: GO l closed beta (~50 testeurs m3rofin), NO-GO l public launch. Vetos: juriste LA (b chourout), cfo LA (marge ~98% b estimation, Business ykhsar ghir ila cout/search > 0.093 DA, Debutant > 0.62 DA), cto LA (b chourout). Dissent: 0. Review date: awel beta.
 2026-12-06 · autopilot · Gate 2 chourout: (1) testeurs yweafqou 3la privacy + CGU draft, paiement ghir m3a testeurs m3rofin (2) VPS 4 vCPU/8 GB + restore test offsite + load test ~50 users qbel awel user (3) Gemini paid tier (free = 15 req/min) (4) beta: ns9 cout reel per search (CLIP CPU) w LLM per 1000 posts, ila cout/search > 0.05 DA -> council
 2026-12-06 · autopilot · BLOCKED · queue kamla ma3da li ykhssha Mounir · wech dert: 0014 P1-P3 + CHAPTER END Gate 2 · ykhssni mn Mounir: 1. VPS + domaine (achat) 2. BotFather token reel 3. [A REMPLIR] legal: nom, NIF, adresse, hebergeur, payee (NEXT_PUBLIC_PAYEE_NAME), WHATSAPP_NUMBER, ANPDP, INAPI + avocat (limites ghir f renouvellement, duree events 90j) 4. Google/Telegram login clés (#14), Meta Pixel ID + token CAPI 5. 200 tsawer Gate 1 (#15) + scripts benchmark G7 6. Gemini paid key 7. testers beta + load test 8. choix: RIP/CCP yban f /pricing wella la; wa9t activation reel (ba3d beta)
+
+RESUME (Mounir 2026-12-06 soir)
+Le site parait generique: Mounir a approuve un nouveau design.
+Lire docs/design/REDESIGN.md et ouvrir docs/design/home-prototype.html.
+Faire en premier la nouvelle tache de la file: redesign de l'accueil et de toutes les pages.
+Le reste des taches bloquees (VPS, domaine, juridique) reste annule, ne pas s'y arreter.
+Ne pas toucher a l'API sur le port 8000 (autre projet), le site local utilise 8010.
+
+RESUME (Mounir 2026-12-06 soir)
+Le site parait generique: Mounir a approuve un nouveau design.
+Lire docs/design/REDESIGN.md et ouvrir docs/design/home-prototype.html.
+Faire en premier la nouvelle tache de la file: redesign de l'accueil et de toutes les pages.
+Le reste des taches bloquees (VPS, domaine, juridique) reste annule, ne pas s'y arreter.
+Ne pas toucher a l'API sur le port 8000 (autre projet), le site local utilise 8010.
+
+RESUME (Mounir 2026-12-06 soir)
+Le site parait generique: Mounir a approuve un nouveau design.
+Lire docs/design/REDESIGN.md et ouvrir docs/design/home-prototype.html.
+Faire en premier la nouvelle tache de la file: redesign de l'accueil et de toutes les pages.
+Le reste des taches bloquees (VPS, domaine, juridique) reste annule, ne pas s'y arreter.
+Ne pas toucher a l'API sur le port 8000 (autre projet), le site local utilise 8010.
+
+RESUME (Mounir 2026-12-06 soir)
+Le site local marche (API 8010, web 3100, compte pro). Mounir veut un nouveau design.
+Lire docs/design/REDESIGN.md et ouvrir docs/design/home-prototype.html.
+Faire en premier la tache 0015 de la file: redesign de l'accueil et de toutes les pages.
+Le site web local tourne sur le port 3100 (pas 3000, pris par un autre projet). ALLOWED_ORIGINS est deja regle dans .env.
+Le reste des taches bloquees (VPS, domaine, juridique) reste annule.
+
+RESUME (Mounir 2026-12-06 soir)
+Le site local marche (API 8010, web 3100, compte pro). Mounir veut un nouveau design.
+Lire docs/design/REDESIGN.md et ouvrir docs/design/home-prototype.html.
+Faire en premier la tache 0015 de la file: redesign de l'accueil et de toutes les pages.
+Le site web local tourne sur le port 3100 (pas 3000, pris par un autre projet). ALLOWED_ORIGINS est deja regle dans .env.
+Le reste des taches bloquees (VPS, domaine, juridique) reste annule.
+
+2026-12-06 · 0015 D1-D5 · done · redesign web (home 3D + demo + couches + graphe + paiement; offres b photo kbira), Lighthouse /ar 86 perf 100 a11y, unit 32 + e2e 44 pass. FIX bug: /saved /alerts /telegram kanou 404 (paths /api/search/*). Build e2e/preview f dossiers wa7dhom, e2e port 3200. Details: docs/review/redesign.md
+2026-12-06 · lecture · 0007 ma fiha walo actionable (R6, G7 yestennaw Mounir) -> 0015. Demo = amthila, vraie recherche = photo ta3 l'user. CHAPTER END Gate 3 ma tdarch (taches 22-23 mazal [~], 24 STOP).
+STOP 0015 · Mounir: 1) 3awed lanci web 3100 (commandes f redesign.md) 2) akked wa3d "5-45 min, 08:00-24:00" 3la l'accueil.
+BLOCKED · queue · li bqa yestenna Mounir (G7 images, C1 backfill reseau, CHAPTER END Gate 2/3 bla beta, 24 lancement). review-loop 3la design jdid qbel ay publication.
