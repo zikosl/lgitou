@@ -203,3 +203,12 @@ STOP 0015 · Mounir: 1) 3awed lanci web 3100 (commandes f redesign.md) 2) akked 
 BLOCKED · queue · li bqa yestenna Mounir (G7 images, C1 backfill reseau, CHAPTER END Gate 2/3 bla beta, 24 lancement). review-loop 3la design jdid qbel ay publication.
 2026-12-06 21:45 · C1 · [~] · jerrebt marra: collect --limit 6 --backfill-pages 40; backfill_before ma t7arrekch (samicadeux 398 posts, men 11-02; lazem 60 j). Sortie ta3 run ma tqratch (permission), sabab ma t7a99ech. service.log 21:22: "another collector run is in progress"; 21:29 extract wqef b Gemini 503 (23 posts waiting). Gate 2 [x] f queue (council kan deja tdar). Disque 8.0 GB.
 2026-12-06 21:45 · BLOCKED · C1 backfill bla progrès 2 marrat (12-01 réseau, lyoum sabab majhoul) · ykhssni mn Mounir: 1) sedd ay collecteur/service meftou7, lanci `.venv\Scripts\python.exe -m lguitou_ingest.service --once`, chouf data\logs\service.log 2) G7 images + scripts 3) beta (VPS) qbel Gate 3 w 24. review-loop 3la design jdid qbel ay publication.
+
+RESUME (Mounir 2026-12-06 22:00)
+Reponses pour la tache 0015: 1) web local tourne deja sur 3100, rien a faire. 2) Oui, garder sur l'accueil le texte paiement RIP/CCP, activation 5-45 min, 08:00-24:00.
+Le collecteur: ignorer le backfill, laisser tel quel. Ne pas relancer collect.
+Commencer la tache 0015 (D1 a D5) maintenant. Pas de publication, pas de VPS.
+Si besoin de rebuild web: npm --prefix web run build puis Mounir relance sur 3100.
+2026-12-06 21:55 · 0007/0015 · verif · 0007: ma bqa walo actionable (R6 yestenna, G7 bla images/scripts). 0015 D1-D5 deja [x]. web/.next kan 9dim (17:07, qbel redesign): bnit men jdid, unit 32/32 (e2e ma tlanceawch). Zedt web/.env.production.local (API 8010, ignoré f git) bla9ah build bla API_URL ywejjah l 8000.
+STOP 0015 · Mounir: 3awed lanci serveur web 3100 (Ctrl+C, mba3d npm --prefix web run start -- -p 3100) bach yban design jdid.
+BLOCKED · queue · nafs l-blocage: G7 images + scripts, C1 backfill (qolt khallih), beta/VPS qbel Gate 3 w 24 (ملغيين daba). 7bast.
