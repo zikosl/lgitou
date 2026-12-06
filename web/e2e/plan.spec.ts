@@ -230,7 +230,7 @@ test("an offer is saved, listed, and removed", async ({ page }) => {
   await signedIn(page);
   const calls: string[] = [];
   let kept = false;
-  await page.route("**/api/search/saved**", async (route) => {
+  await page.route("**/api/saved**", async (route) => {
     const request = route.request();
     calls.push(`${request.method()} ${new URL(request.url()).pathname}`);
     if (request.method() === "POST") {
@@ -276,7 +276,7 @@ test("an offer is saved, listed, and removed", async ({ page }) => {
   await page.screenshot({ path: `${SCREENS}/saved-fr.png`, fullPage: true });
 
   await page.getByRole("button", { name: /Retirer: Sac a main/ }).click();
-  expect(calls).toContain("DELETE /api/search/saved/5");
+  expect(calls).toContain("DELETE /api/saved/5");
 });
 
 test("without a Pixel ID: no banner and no request to Meta", async ({ page }) => {

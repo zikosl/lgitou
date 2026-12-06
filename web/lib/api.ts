@@ -161,38 +161,38 @@ export async function fetchPlans(): Promise<PriceList> {
 }
 
 export async function fetchSaved(): Promise<SavedList> {
-  const body = await call("/api/search/saved", { method: "GET" });
+  const body = await call("/api/saved", { method: "GET" });
   if (!body || !Array.isArray(body.items)) throw new SearchError("generic");
   return body as SavedList;
 }
 
 export async function saveOffer(offerId: number): Promise<number> {
-  const body = await post("/api/search/saved", { offer_id: offerId });
+  const body = await post("/api/saved", { offer_id: offerId });
   if (typeof body?.id !== "number") throw new SearchError("generic");
   return body.id;
 }
 
 export async function forgetOffer(savedId: number): Promise<void> {
-  await call(`/api/search/saved/${savedId}`, { method: "DELETE" });
+  await call(`/api/saved/${savedId}`, { method: "DELETE" });
 }
 
 export async function fetchAlerts(): Promise<AlertList> {
-  const body = await call("/api/search/alerts", { method: "GET" });
+  const body = await call("/api/alerts", { method: "GET" });
   if (!body || !Array.isArray(body.items)) throw new SearchError("generic");
   return body as AlertList;
 }
 
 export async function createAlert(query: string): Promise<void> {
-  await post("/api/search/alerts", { query });
+  await post("/api/alerts", { query });
 }
 
 export async function deleteAlert(id: number): Promise<void> {
-  await call(`/api/search/alerts/${id}`, { method: "DELETE" });
+  await call(`/api/alerts/${id}`, { method: "DELETE" });
 }
 
 // consent comes from the checkbox: without it the API refuses (422).
 export async function linkTelegram(consent: boolean): Promise<string> {
-  const body = await post("/api/search/telegram/link", { consent });
+  const body = await post("/api/telegram/link", { consent });
   if (typeof body?.url !== "string" || !body.url.startsWith("https://t.me/")) {
     throw new SearchError("generic");
   }
@@ -200,7 +200,7 @@ export async function linkTelegram(consent: boolean): Promise<string> {
 }
 
 export async function unlinkTelegram(): Promise<void> {
-  await call("/api/search/telegram/link", { method: "DELETE" });
+  await call("/api/telegram/link", { method: "DELETE" });
 }
 
 export async function sendReport(

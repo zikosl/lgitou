@@ -12,7 +12,7 @@ async function serve(page: Page, state: State) {
   await page.route("**/api/auth/me", (route) =>
     route.fulfill({ json: { accounts: true, user: null } }),
   );
-  await page.route("**/api/search/alerts**", async (route) => {
+  await page.route("**/api/alerts**", async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
     calls.push({ method: request.method(), path, body: request.postDataJSON() });
@@ -26,10 +26,10 @@ async function serve(page: Page, state: State) {
     }
     return route.fulfill({ json: state });
   });
-  await page.route("**/api/search/telegram/link", async (route) => {
+  await page.route("**/api/telegram/link", async (route) => {
     const request = route.request();
     const body = request.method() === "POST" ? request.postDataJSON() : null;
-    calls.push({ method: request.method(), path: "/api/search/telegram/link", body });
+    calls.push({ method: request.method(), path: "/api/telegram/link", body });
     if (request.method() === "DELETE") {
       state.telegram = "none";
       return route.fulfill({ status: 204 });
