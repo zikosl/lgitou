@@ -62,6 +62,7 @@ export function PricingView({ lang, text }: { lang: Lang; text: Dictionary }) {
   const selected = list.plans.find((item) => item.code === plan && item.code !== "free");
   const price = selected?.prices[String(days)];
   const email = me?.user?.email;
+  const open = Boolean(list.whatsapp && PAYEE_NAME);
   const message =
     selected && price !== undefined && email
       ? fill(text.plan.whatsappText, {
@@ -95,140 +96,140 @@ export function PricingView({ lang, text }: { lang: Lang; text: Dictionary }) {
               name="duration"
               checked={days === value}
               onChange={() => setDays(value)}
-            />{" "}
+            />
             {value === 30 ? text.pricing.for30 : text.pricing.for90}
           </label>
         ))}
       </fieldset>
 
-      {list.plans.map((item) => {
-        const name = text.plan.names[item.code];
-        return (
-          <section
-            key={item.code}
-            className={`plan-card${item.code === plan ? " chosen" : ""}`}
-            aria-label={name}
-          >
-            <h2>
-              <bdi>{name}</bdi>
-              {item.code === "pro" && <span className="badge">{text.pricing.recommended}</span>}
-            </h2>
-            {item.code === list.current && <p className="hint">{text.pricing.yourPlan}</p>}
-            {item.code === "free" ? (
-              <p className="price">{text.pricing.free}</p>
-            ) : (
-              <>
-                {[30, 90].map((value) => {
-                  const cost = item.prices[String(value)];
-                  if (cost === undefined) return null;
-                  return (
-                    <p key={value} className={value === days ? "price" : "hint"}>
-                      <bdi>{money(cost)}</bdi> / {value === 30 ? text.pricing.for30 : text.pricing.for90}
-                      {value === 90 && (
-                        <>
-                          {" "}
-                          ({fill(text.pricing.perMonth, { price: money(Math.round(cost / 3)) })})
-                        </>
-                      )}
-                    </p>
-                  );
-                })}
-                {item.locked && <p className="hint">{text.pricing.yourPrice}</p>}
-              </>
-            )}
-            <ul>
-              {planLines(text, item).map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-            {item.code === "free" ? (
-              !list.current && (
-                <Link className="primary" href={`/${lang}/account`}>
-                  {text.pricing.startFree}
-                </Link>
-              )
-            ) : (
-              <button
-                type="button"
-                className="primary"
-                aria-pressed={item.code === plan}
-                onClick={() => {
-                  setPlan(item.code);
-                  setAgreed(false);
-                }}
-              >
-                {fill(item.code === plan ? text.pricing.chosen : text.pricing.choose, { plan: name })}
-              </button>
-            )}
-          </section>
-        );
-      })}
+      <div className="plans">
+        {list.plans.map((item) => {
+          const name = text.plan.names[item.code];
+          // The chosen duration first and big, the other one under it.
+          const durations = days === 90 ? [90, 30] : [30, 90];
+          return (
+            <section
+              key={item.code}
+              className={`plan-card ${item.code}${item.code === plan ? " chosen" : ""}`}
+              aria-label={name}
+            >
+              <h2>
+                <bdi>{name}</bdi>
+                {item.code === "pro" && <span className="badge">{text.pricing.recommended}</span>}
+              </h2>
+              {item.code === list.current && <p className="hint">{text.pricing.yourPlan}</p>}
+              <div className="costs">
+                {item.code === "free" ? (
+                  <p className="price">{text.pricing.free}</p>
+                ) : (
+                  <>
+                    {durations.map((value) => {
+                      const cost = item.prices[String(value)];
+                      if (cost === undefined) return null;
+                      return (
+                        <p key={value} className={value === days ? "price" : "other"}>
+                          <bdi className="sum">{money(cost)}</bdi>{" "}
+                          <span>
+                            / {value === 30 ? text.pricing.for30 : text.pricing.for90}
+                            {value === 90 &&
+                              ` (${fill(text.pricing.perMonth, { price: money(Math.round(cost / 3)) })})`}
+                          </span>
+                        </p>
+                      );
+                    })}
+                    {item.locked && <p className="hint">{text.pricing.yourPrice}</p>}
+                  </>
+                )}
+              </div>
+              <ul>
+                {planLines(text, item).map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+              {item.code === "free" ? (
+                !list.current && (
+                  <Link className="sign" href={`/${lang}/account`}>
+                    {text.pricing.startFree}
+                  </Link>
+                )
+              ) : (
+                <button
+                  type="button"
+                  className="primary"
+                  aria-pressed={item.code === plan}
+                  onClick={() => {
+                    setPlan(item.code);
+                    setAgreed(false);
+                  }}
+                >
+                  {fill(item.code === plan ? text.pricing.chosen : text.pricing.choose, { plan: name })}
+                </button>
+              )}
+            </section>
+          );
+        })}
+      </div>
 
-      {selected && price !== undefined && (
-        <div className="upgrade" id="pay">
+      {/* One block of conditions, always there. The way to pay joins it once a plan is chosen. */}
+      <div className="upgrade" id="pay">
+        {selected && price !== undefined && (
           <h2>
             <bdi>{text.plan.names[selected.code]}</bdi> · {days === 30 ? text.pricing.for30 : text.pricing.for90} ·{" "}
             <bdi>{money(price)}</bdi>
           </h2>
-          <TermsSummary
-            text={text}
-            payee={PAYEE_NAME}
-            whatsapp={list.whatsapp && PAYEE_NAME ? list.whatsapp : null}
-          />
-          {!list.whatsapp ? (
-            <p className="hint">{text.plan.closed}</p>
-          ) : !PAYEE_NAME ? (
-            <p className="hint">{text.terms.closedPayee}</p>
-          ) : !message ? (
-            <Link className="primary" href={`/${lang}/account`}>
-              {text.pricing.signIn}
-            </Link>
-          ) : (
-            <>
-              <label className="agree">
-                <input
-                  type="checkbox"
-                  checked={agreed}
-                  onChange={(event) => setAgreed(event.target.checked)}
-                />{" "}
-                {text.terms.agree}{" "}
-                <Link href={`/${lang}/legal`} target="_blank">
-                  ({text.terms.full})
-                </Link>
-              </label>
-              {agreed ? (
-                <a
-                  className="primary contact whatsapp"
-                  href={`https://wa.me/${list.whatsapp}?text=${encodeURIComponent(message)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => {
-                    sendEvent("upgrade_whatsapp_click", { target: selected.code, days });
-                    track("InitiateCheckout", { value: price });
-                  }}
-                >
-                  {text.plan.whatsapp} <bdi>({money(price)})</bdi>
-                </a>
-              ) : (
-                <button type="button" className="primary contact whatsapp" disabled>
-                  {text.plan.whatsapp}
-                </button>
-              )}
-            </>
-          )}
-        </div>
-      )}
+        )}
+        <TermsSummary text={text} payee={PAYEE_NAME} whatsapp={open ? list.whatsapp : null}>
+          <h3>{text.pricing.rules}</h3>
+          <ul>
+            {free && free.trial_days > 0 && <li>{fill(text.pricing.trial, { n: free.trial_days })}</li>}
+            <li>{text.pricing.reset}</li>
+            <li>{text.pricing.final}</li>
+            <li>{text.pricing.starts}</li>
+          </ul>
+        </TermsSummary>
+        {!open ? (
+          <p className="hint">{text.plan.noLink}</p>
+        ) : !selected || price === undefined ? null : !message ? (
+          <Link className="sign" href={`/${lang}/account`}>
+            {text.pricing.signIn}
+          </Link>
+        ) : (
+          <>
+            <label className="agree">
+              <input
+                type="checkbox"
+                checked={agreed}
+                onChange={(event) => setAgreed(event.target.checked)}
+              />{" "}
+              {text.terms.agree}{" "}
+              <Link href={`/${lang}/legal`} target="_blank">
+                ({text.terms.full})
+              </Link>
+            </label>
+            {agreed ? (
+              <a
+                className="primary contact whatsapp"
+                href={`https://wa.me/${list.whatsapp}?text=${encodeURIComponent(message)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => {
+                  sendEvent("upgrade_whatsapp_click", { target: selected.code, days });
+                  track("InitiateCheckout", { value: price });
+                }}
+              >
+                {text.plan.whatsapp} <bdi>({money(price)})</bdi>
+              </a>
+            ) : (
+              <button type="button" className="primary contact whatsapp" disabled>
+                {text.plan.whatsapp}
+              </button>
+            )}
+          </>
+        )}
+      </div>
 
-      <h2>{text.pricing.rules}</h2>
-      <ul>
-        {free && free.trial_days > 0 && <li>{fill(text.pricing.trial, { n: free.trial_days })}</li>}
-        <li>{text.pricing.reset}</li>
-        <li>{text.pricing.final}</li>
-        <li>{text.pricing.starts}</li>
-        <li>{text.terms.refund}</li>
-      </ul>
       <h2>{text.pricing.soonTitle}</h2>
-      <ul>
+      <ul className="soon-list">
         {text.pricing.soon.map((line) => (
           <li key={line}>{line}</li>
         ))}

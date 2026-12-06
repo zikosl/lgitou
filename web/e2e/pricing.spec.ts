@@ -47,6 +47,14 @@ test("a visitor sees every price and is asked to sign in before paying", async (
   await expect(page.getByText("اللي ننصحو بيها")).toBeVisible();
   await expect(page.getByText(/خلّصو لحد الآن: 4/)).toBeVisible();
   await expect(page.getByRole("link", { name: "ابدا بلاش" })).toBeVisible();
+  // The refund rule is said once, before any choice.
+  await expect(page.getByText(/ما كاينش ضمان إسترجاع/)).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "الخلاص والاسترجاع" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "الحدود والمدة" })).toBeVisible();
+  // The account of the build is shown; the empty one leaves no trace.
+  await expect(page.getByText("TEST-CCP-000")).toBeVisible();
+  await expect(page.getByText("رقم RIP")).toHaveCount(0);
+  await expect(page.getByText(/ما محلولش/)).toHaveCount(0);
   // Nothing is chosen for the seller.
   await expect(page.getByRole("link", { name: /واتساب/ })).toHaveCount(0);
   await page.getByRole("button", { name: "اختار Pro" }).click();
@@ -77,4 +85,33 @@ test("the message carries the chosen plan, duration and price, after the terms",
   // Another plan: the terms are asked again.
   await page.getByRole("button", { name: "Choisir Débutant" }).click();
   await expect(page.getByRole("button", { name: /WhatsApp/ })).toBeDisabled();
+  await expect(page.getByText(/Pas de garantie de remboursement/)).toHaveCount(1);
 });
+
+test("without a WhatsApp number no account number is shown", async ({ page }) => {
+  await serve(page, false);
+  await page.route("**/api/auth/plans", (route) =>
+    route.fulfill({ json: { ...list(null), whatsapp: null } }),
+  );
+  await page.goto("/en/pricing");
+  await expect(page.getByText(/The WhatsApp button is not available/)).toBeVisible();
+  await expect(page.getByText("TEST-CCP-000")).toHaveCount(0);
+});
+
+for (const [lang, width] of [["ar", 390], ["fr", 390], ["ar", 1280], ["en", 1280]] as const) {
+  test(`the cards fit: ${lang} at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await serve(page, true);
+    await page.goto(`/${lang}/pricing?plan=pro`);
+    await expect(page.locator(".plan-card")).toHaveCount(4);
+    const extra = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(extra).toBeLessThanOrEqual(0);
+    await page.screenshot({
+      path: `${SCREENS}/pricing-${lang}-${width}.png`,
+      fullPage: true,
+      animations: "disabled",
+    });
+  });
+}

@@ -166,9 +166,7 @@ export function UpgradePanel({
         <>
           <TermsSummary text={text} payee={PAYEE_NAME} />
           {/* No price means no message: nobody is asked to pay "?". */}
-          <p className="hint">
-            {upgrade.whatsapp && !PAYEE_NAME ? text.terms.closedPayee : text.plan.closed}
-          </p>
+          <p className="hint">{text.plan.noLink}</p>
         </>
       )}
     </div>

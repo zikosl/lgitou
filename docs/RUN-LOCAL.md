@@ -40,7 +40,7 @@ AUTH_HMAC_KEY=<py -3.12 -c "import secrets; print(secrets.token_hex(32))">
 ```
 - `ACCOUNTS=on`: recherche tlzem compte. Tekteb email (ay wa7ed), l code (6 arqam) yban **f l terminal ta3 l API** (ma kach SMTP).
 - Bghit tjerreb bla login wela 7doud: `ACCOUNTS=off` (w `APP_ENV=local`).
-- **Web ta3 T16 kaml (2026-12-02):** b `ACCOUNTS=on` tchouf f `/account` l'plan w 3addad (semana / 30 youm), zr «احفظ» + `/saved`, w ila kmlt l'7ed tban rissala b wa9t ryja3. Zr WhatsApp yban ghir ila `WHATSAPP_NUMBER` f `.env` (bla bih: «paiement ma7lolch»).
+- **Web ta3 T16 kaml (2026-12-02):** b `ACCOUNTS=on` tchouf f `/account` l'plan w 3addad (semana / 30 youm), zr «احفظ» + `/saved`, w ila kmlt l'7ed tban rissala b wa9t ryja3. Zr WhatsApp yban ghir ila `WHATSAPP_NUMBER` f `.env` w `NEXT_PUBLIC_PAYEE_NAME` f `web/.env.production.local` (bla bihom: «زر واتساب ما راهوش باين»). `NEXT_PUBLIC_CCP_NUMBER` / `NEXT_PUBLIC_RIP_NUMBER` (nafs l-fichier) ybanou ghir ila 3amrin; mor ay tabdil: `npm run build`.
 - **Pixel:** bla `NEXT_PUBLIC_META_PIXEL_ID` (f build ta3 web) = walou, 7atta bannière. B ID: bannière «نقبل / نرفض», script ma yet7mmelch qbel accord.
 - Ma 7attit walou: l API **ma tebdach** w tqollek 3lach (défaut = production, comptes on).
 - Redis lazem ykoun mchghoul (docker) bach yetbe3tou les codes.

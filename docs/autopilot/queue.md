@@ -92,3 +92,10 @@ Le site actuel parait template/generique. Modele approuve: docs/design/home-prot
 - [x] D3 three.js charge a la demande seulement sur l'accueil (import dynamique), pause hors ecran, prefers-reduced-motion respecte, fallback sans WebGL (cartes CSS), mobile fluide. Pas de regression de perf: Lighthouse mobile >= 80 sur /ar.
 - [x] D4 appliquer le meme style a /today, /pricing, /account, /saved, /alerts (cartes d'offres: grande image, prix en DA bien visible, quantite minimale, bouton contacter). Garder tous les tests et la logique existants.
 - [x] D5 verifier: ar/fr/en, RTL, mobile 390px et bureau, contraste lisible, npm run build propre, tests verts. Capture avant/apres dans docs/review/redesign.md. Ne rien pousser en ligne (pas de VPS).
+
+## 0016 CORRECTIONS PAGE PRICING (priorite 1, demande par Mounir le 2026-12-06)
+- [x] P1 /pricing (ar/fr/en): supprimer le doublon "pas de garantie de remboursement" (present sous "avant de payer" ET sous "avant de choisir"); fusionner les deux blocs, titres clairs et distincts
+- [x] P2 incoherence: la phrase "le paiement n'est pas encore ouvert" (ar: الخلاص ما محلولش دروك) contredit les instructions BaridiMob/CCP. Le paiement manuel RIP/CCP est ouvert: retirer cette phrase partout (3 langues)
+- [x] P3 refaire la mise en page de la liste en cartes dans le style du redesign (palette, polices, motion legere), mobile 390px + RTL, memes limites et regles qu'avant
+- [x] P4 afficher payee et WhatsApp depuis NEXT_PUBLIC_PAYEE_NAME / WHATSAPP_NUMBER; prevoir NEXT_PUBLIC_CCP_NUMBER (et RIP) lu depuis l'env, masque proprement si vide; ne jamais coder le numero en dur
+- [x] P5 build propre, tests verts, capture dans docs/review/redesign.md; rien pousser en ligne

@@ -212,3 +212,13 @@ Si besoin de rebuild web: npm --prefix web run build puis Mounir relance sur 310
 2026-12-06 21:55 · 0007/0015 · verif · 0007: ma bqa walo actionable (R6 yestenna, G7 bla images/scripts). 0015 D1-D5 deja [x]. web/.next kan 9dim (17:07, qbel redesign): bnit men jdid, unit 32/32 (e2e ma tlanceawch). Zedt web/.env.production.local (API 8010, ignoré f git) bla9ah build bla API_URL ywejjah l 8000.
 STOP 0015 · Mounir: 3awed lanci serveur web 3100 (Ctrl+C, mba3d npm --prefix web run start -- -p 3100) bach yban design jdid.
 BLOCKED · queue · nafs l-blocage: G7 images + scripts, C1 backfill (qolt khallih), beta/VPS qbel Gate 3 w 24 (ملغيين daba). 7bast.
+
+2026-12-06 · autopilot · BLOCKED · queue: nafs l-blocage (3awed marra) · verif: ma kayen la scripts la images jdad l G7, ma tlanca la collect la build la council · ykhssni mn Mounir: 1) G7 images + scripts 2) qrar Gate 3: council bla beta wela nestennaw VPS 3) 24 lancement. Ikhtiyari qbel ay publication: review-loop 3la design 0015.
+RESUME 0016 corrections pricing
+RESUME 0016 corrections pricing
+RESUME 0016 corrections pricing
+RESUME 0016 corrections pricing
+RESUME 0016 corrections pricing
+2026-12-06 · 0016 P1-P5 · done · pricing: blok chourout wa7ed, "ma7loulch" tne7at, cartes jdad, CCP/RIP env (ybanou ghir m3a payee+WhatsApp) · unit 32/32, e2e 49 pass 3 skip, build OK, ma tdfe3 walo · fichiers: web/{components,lib,app/globals.css,e2e,scripts}, docs/review/redesign.md
+STOP 0016 · Mounir: 1) zid NEXT_PUBLIC_PAYEE_NAME (+ CCP/RIP) f web/.env.production.local, npm --prefix web run build, 3awed lanci 3100 (bla payee ma kach zr WhatsApp) 2) akked texte: ki CCP yban = khalles mba3d ab3at l-wasl.
+BLOCKED · queue · bqa ghir: G7 (images+scripts), CHAPTER END Gate 3 (qrar bla beta wela VPS), 24 lancement. review-loop 3la 0015+0016 qbel ay publication.

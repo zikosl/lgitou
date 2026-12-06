@@ -32,6 +32,18 @@ Model: `docs/design/home-prototype.html` + `REDESIGN.md`. Ma tdfe3 walo online.
 
 Accueil kamel: `redesign/after-*-home-full.jpg`.
 
+## 0016 · page pricing (2026-12-06)
+- Blok chourout wa7ed: «الخلاص والاسترجاع» + «الحدود والمدة». Refund yban marra wa7da.
+- «الخلاص ما محلولش» tne7at (3 langues). Bla numéro WhatsApp wela bla payee: «زر واتساب ما راهوش باين... ما تبعث حتى دراهم».
+- Cartes jdad (4 f bureau, 1 f mobile), animation khfifa, `prefers-reduced-motion` respecté. Prix w limites kif kanou.
+- CCP/RIP men env (`NEXT_PUBLIC_CCP_NUMBER`, `NEXT_PUBLIC_RIP_NUMBER`). Qrar: ybanou ghir m3a payee + numéro WhatsApp (bach wa7ed ma ykhallesch bla tari9a ytfa3al).
+- Tests: unit 32/32, e2e 49 pass + 3 skipped (consent, lazem Pixel ID fake), typecheck OK.
+- Captures (payee w CCP ta3 test):
+
+| Mobile 390 ar | Bureau 1280 ar |
+|---|---|
+| ![](redesign/0016-pricing-ar-390.png) | ![](redesign/0016-pricing-ar-1280.png) |
+
 ## Bach tchoufou f 3100
 Wqqef l'serveur web l9dim (Ctrl+C), mba3d:
 

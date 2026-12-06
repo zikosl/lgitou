@@ -108,7 +108,7 @@ test("the account shows the plan, the counters and a WhatsApp link", async ({ pa
   await page.screenshot({ path: `${SCREENS}/account-plan-ar.png`, fullPage: true });
 });
 
-test("no WhatsApp number: no button, and the payment is said to be closed", async ({ page }) => {
+test("no WhatsApp number: no button, and no money is asked for", async ({ page }) => {
   await signedIn(page);
   await page.route("**/api/auth/upgrade", (route) =>
     route.fulfill({
@@ -116,7 +116,7 @@ test("no WhatsApp number: no button, and the payment is said to be closed", asyn
     }),
   );
   await page.goto("/fr/account");
-  await expect(page.getByText("Le paiement n'est pas ouvert")).toBeVisible();
+  await expect(page.getByText("Le bouton WhatsApp n'est pas disponible")).toBeVisible();
   await expect(page.getByRole("link", { name: /WhatsApp/ })).toHaveCount(0);
 });
 

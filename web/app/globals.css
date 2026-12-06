@@ -816,6 +816,10 @@ ul:has(> .offer) {
 }
 
 /* Price page: one card per plan, the chosen one framed. */
+main > :has(.pricing) {
+  width: min(1040px, 100% - 32px);
+}
+
 .upgrade fieldset,
 .durations {
   accent-color: var(--blue);
@@ -824,28 +828,92 @@ ul:has(> .offer) {
 .durations {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
-  border: 2px solid var(--ink);
-  border-radius: var(--radius);
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.durations legend {
+  margin-bottom: 8px;
+  font-weight: 600;
 }
 
 .durations label {
-  min-height: 44px;
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--card);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.durations label:has(:checked) {
+  background: var(--ink);
+  color: var(--sulfur);
+  accent-color: var(--sulfur);
+  box-shadow: 4px 4px 0 var(--coral);
+}
+
+.plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 22px 16px;
+  margin: 28px 0;
 }
 
 .plan-card {
-  background: var(--card);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0 16px 18px;
   border: 2px solid var(--ink);
   border-radius: 18px;
-  margin: 18px 0;
-  padding: 0 14px 14px;
+  background: var(--card);
+  box-shadow: 4px 4px 0 var(--ink);
+  animation: plan-in 0.45s ease-out backwards;
+  transition:
+    transform 0.18s,
+    box-shadow 0.18s;
+}
+
+.plan-card:nth-child(2) {
+  animation-delay: 0.06s;
+}
+
+.plan-card:nth-child(3) {
+  animation-delay: 0.12s;
+}
+
+.plan-card:nth-child(4) {
+  animation-delay: 0.18s;
+}
+
+@media (hover: hover) {
+  .plan-card:hover {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes plan-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+.plan-card.pro {
+  border-color: var(--blue);
+  box-shadow: 6px 6px 0 var(--blue);
 }
 
 .plan-card.chosen {
   background: var(--sulfur);
+  border-color: var(--ink);
   box-shadow: 6px 6px 0 var(--ink);
 }
 
@@ -854,34 +922,150 @@ ul:has(> .offer) {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  margin: 16px 0 4px;
 }
 
+/* On the edge of the card, so that the prices stay on one line across cards. */
 .plan-card .badge {
-  font-family: var(--body);
-  font-size: 0.8rem;
-  background: var(--coral);
-  color: var(--ink);
+  position: absolute;
+  top: -13px;
+  inset-inline-end: 14px;
+  padding: 0 10px;
   border: 2px solid var(--ink);
   border-radius: 999px;
-  padding: 0 10px;
+  background: var(--coral);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.plan-card .costs {
+  padding-bottom: 10px;
+  border-bottom: 2px dashed var(--line);
 }
 
 .plan-card .price {
-  font-size: 1.2rem;
+  margin: 0;
   font-weight: 700;
-  margin: 4px 0;
+}
+
+.plan-card .price .sum,
+.plan-card.free .price {
+  font-family: var(--display);
+  font-size: 2.2rem;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.plan-card .price span {
+  display: block;
+  font-family: var(--body);
+  font-size: 0.85rem;
+}
+
+.plan-card .other {
+  margin: 4px 0 0;
+  color: var(--soft);
+  font-size: 0.85rem;
 }
 
 .plan-card ul {
+  margin: 12px 0 16px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.92rem;
+}
+
+.plan-card li {
+  position: relative;
+  margin-bottom: 8px;
   padding-inline-start: 20px;
 }
 
+.plan-card li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.5em;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--ink);
+  background: var(--coral);
+  transform: rotate(45deg);
+}
+
 .plan-card .primary,
-.pricing .upgrade .primary {
+.plan-card .sign,
+.pricing .upgrade .primary,
+.pricing .upgrade .sign {
   display: flex;
   width: 100%;
   min-height: 44px;
   text-decoration: none;
+}
+
+.plan-card .primary,
+.plan-card .sign {
+  margin-top: auto;
+}
+
+.plan-card.chosen .primary {
+  background: var(--ink);
+  color: var(--sulfur);
+}
+
+.pricing .upgrade {
+  max-width: 720px;
+  margin: 0 auto 24px;
+  padding: 4px 16px 18px;
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  background: var(--card);
+}
+
+.pricing .terms h3 {
+  font-family: var(--display);
+  font-size: 1.3rem;
+  font-weight: 400;
+}
+
+.accounts div {
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border: 2px dashed var(--ink);
+  border-radius: var(--radius);
+}
+
+.accounts dt {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.accounts dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.soon-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.soon-list li {
+  padding: 4px 14px;
+  border: 2px dashed var(--line);
+  border-radius: 999px;
+  color: var(--soft);
 }
 
 .filters {
