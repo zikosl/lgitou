@@ -49,7 +49,7 @@ Tertib (0005): 08, P60, 07, 10, 11 photo, 13, 09, 11 texte, 12.
 - [x] 19. devops-security: VPS deploy scripts، backups، HTTPS. STOP قبل أي شراء server/domain.
 - [x] 20. review-loop على الواجهة كاملة حتى 0 Blocker / 0 Major.
 
-- [ ] CHAPTER END · Beta / Gate 2: full council on what was built + review-loop on screens, head-manager writes docs/decisions/ if needed.
+- [x] CHAPTER END · Beta / Gate 2: full council on what was built + review-loop on screens, head-manager writes docs/decisions/ if needed. (Council tdar 2026-12-06: GO closed beta b chourout, NO-GO public. Natija f log.md.)
 
 ## الأسابيع 9-12 · الخلاص والإطلاق
 - [x] 21. backend-dev + frontend-dev: صفحة الأسعار والخلاص (package-final §6-§9)، admin تفعيل 30/90، عداد المؤسسين.
