@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { SearchError, forgetOffer, saveOffer, type ErrorCode } from "../lib/api.ts";
+import { sendEvent } from "../lib/events.ts";
 import type { Dictionary } from "../lib/i18n.ts";
 import { useSignedIn } from "./useSignedIn.ts";
 
@@ -19,8 +20,10 @@ export function SaveButton({ text, offerId }: { text: Dictionary; offerId: numbe
     setBusy(true);
     setFailed(null);
     try {
-      if (savedId === null) setSavedId(await saveOffer(offerId));
-      else {
+      if (savedId === null) {
+        setSavedId(await saveOffer(offerId));
+        sendEvent("save_offer");
+      } else {
         await forgetOffer(savedId);
         setSavedId(null);
       }

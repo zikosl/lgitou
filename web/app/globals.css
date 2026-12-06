@@ -641,6 +641,67 @@ button {
   padding-inline-start: 20px;
 }
 
+/* Price page: one card per plan, the chosen one framed. */
+.durations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.durations label {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.plan-card {
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  margin: 12px 0;
+  padding: 0 14px 14px;
+}
+
+.plan-card.chosen {
+  border-color: var(--main);
+}
+
+.plan-card h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.plan-card .badge {
+  font-size: 0.8rem;
+  background: var(--warn-paper);
+  color: var(--warn);
+  border-radius: 999px;
+  padding: 0 10px;
+}
+
+.plan-card .price {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin: 4px 0;
+}
+
+.plan-card ul {
+  padding-inline-start: 20px;
+}
+
+.plan-card .primary,
+.pricing .upgrade .primary {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  text-decoration: none;
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;

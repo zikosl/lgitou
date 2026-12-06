@@ -106,6 +106,36 @@ export interface Founding {
   until: string;
 }
 
+export interface ListedPlan {
+  code: PlanCode;
+  accounts: number;
+  photo_week: number;
+  photo_month: number;
+  name_week: number;
+  name_month: number;
+  // null: no limit.
+  offers_per_search: number | null;
+  comparison: boolean;
+  similar_products: boolean;
+  arrived_today_limit: number | null;
+  arrived_today_filters: boolean;
+  alerts_max: number;
+  saved_max: number;
+  devices_max: number;
+  trial_days: number;
+  // Days -> DA for this visitor. Empty for the free plan.
+  prices: Record<string, number>;
+  locked: boolean;
+}
+
+export interface PriceList {
+  plans: ListedPlan[];
+  founding: Founding;
+  current: PlanCode | null;
+  preselected: number;
+  whatsapp: string | null;
+}
+
 export interface Upgrade {
   current: PlanCode;
   // null at the biggest plan.

@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
+import { sendEvent } from "../lib/events.ts";
 import { fill, foundAt, showAll } from "../lib/format.ts";
 import type { Dictionary, Lang } from "../lib/i18n.ts";
 import type { Offer, SearchResults } from "../lib/types.ts";
@@ -43,6 +44,14 @@ export function ProductGroup({
   );
 }
 
+// Counts the searches that showed nothing. Once per answer, never the words.
+function ZeroSeen({ kind, results }: { kind: "photo" | "name"; results: SearchResults }) {
+  useEffect(() => {
+    sendEvent("search_zero_result_seen", { kind });
+  }, [kind, results]);
+  return null;
+}
+
 export function Results({
   lang,
   text,
@@ -57,7 +66,7 @@ export function Results({
     <div className="notice upsell">
       {moreOffers > 0 && <p>{fill(text.more.offers, { n: moreOffers })}</p>}
       {similarHidden > 0 && <p>{fill(text.more.similar, { n: similarHidden })}</p>}
-      <Link href={`/${lang}/account#plans`}>{text.more.see}</Link>
+      <Link href={`/${lang}/pricing`}>{text.more.see}</Link>
     </div>
   );
   const usage = results.usage ? (
@@ -71,6 +80,7 @@ export function Results({
   if (results.groups.length === 0) {
     return (
       <>
+        <ZeroSeen kind={kind} results={results} />
         <div className="notice">
           <h2>{text.notFound}</h2>
           <p>{kind === "photo" ? text.notFoundPhoto : text.notFoundName}</p>

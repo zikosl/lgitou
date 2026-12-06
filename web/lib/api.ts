@@ -8,6 +8,7 @@ import type {
   SearchResults,
   TodayFeed,
   Founding,
+  PriceList,
   Upgrade,
 } from "./types.ts";
 
@@ -151,6 +152,12 @@ export async function fetchFounding(): Promise<Founding> {
   const body = await call("/api/auth/founding", { method: "GET" });
   if (typeof body?.taken !== "number") throw new SearchError("generic");
   return body as Founding;
+}
+
+export async function fetchPlans(): Promise<PriceList> {
+  const body = await call("/api/auth/plans", { method: "GET" });
+  if (!body || !Array.isArray(body.plans)) throw new SearchError("generic");
+  return body as PriceList;
 }
 
 export async function fetchSaved(): Promise<SavedList> {

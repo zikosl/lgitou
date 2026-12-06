@@ -40,7 +40,7 @@ export function QuotaWall({
           {text.wall.back} <bdi>{when}</bdi>.
         </p>
       )}
-      <Link className="primary" href={`/${lang}/account#plans`}>
+      <Link className="primary" href={`/${lang}/pricing`}>
         {text.more.see}
       </Link>
     </>

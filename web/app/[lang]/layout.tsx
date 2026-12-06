@@ -50,6 +50,9 @@ export default async function Layout({
             {text.brand}
           </Link>
           <nav className="languages">
+            <Link href={`/${lang}/pricing`} className="account-link">
+              {text.pricing.link}
+            </Link>
             <Link href={`/${lang}/account`} className="account-link">
               {text.account.title}
             </Link>

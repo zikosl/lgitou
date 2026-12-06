@@ -129,7 +129,7 @@ export function TodayList({ lang, text }: { lang: Lang; text: Dictionary }) {
       {feed?.limited && (
         <p className="notice upsell">
           {fill(text.today.limited, { n: feed.groups.length, total: feed.total_groups })}{" "}
-          <Link href={`/${lang}/account#plans`}>{text.more.see}</Link>
+          <Link href={`/${lang}/pricing`}>{text.more.see}</Link>
         </p>
       )}
       {loading && <p className="loading">{text.loading}</p>}
