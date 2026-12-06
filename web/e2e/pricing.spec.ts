@@ -46,7 +46,7 @@ test("a visitor sees every price and is asked to sign in before paying", async (
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("الأسعار");
   await expect(page.getByText("اللي ننصحو بيها")).toBeVisible();
   await expect(page.getByText(/خلّصو لحد الآن: 4/)).toBeVisible();
-  await expect(page.getByRole("link", { name: "ابدا باطل" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "ابدا بلاش" })).toBeVisible();
   // Nothing is chosen for the seller.
   await expect(page.getByRole("link", { name: /واتساب/ })).toHaveCount(0);
   await page.getByRole("button", { name: "اختار Pro" }).click();

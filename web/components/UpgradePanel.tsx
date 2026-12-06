@@ -61,7 +61,7 @@ export function UpgradePanel({
   const message = fill(text.plan.whatsappText, {
     plan: planName,
     days: chosen,
-    price: price !== undefined ? `${amount(price)} ${unit}` : "?",
+    price: price !== undefined ? `${amount(price)} ${unit}` : "",
     payee: PAYEE_NAME,
     email: email ?? "",
   });
@@ -121,7 +121,7 @@ export function UpgradePanel({
           </label>
         ))}
       </fieldset>
-      {upgrade.whatsapp && PAYEE_NAME ? (
+      {upgrade.whatsapp && PAYEE_NAME && price !== undefined ? (
         <>
           <TermsSummary text={text} payee={PAYEE_NAME} whatsapp={upgrade.whatsapp} />
           <label className="agree">
@@ -165,7 +165,10 @@ export function UpgradePanel({
       ) : (
         <>
           <TermsSummary text={text} payee={PAYEE_NAME} />
-          <p className="hint">{upgrade.whatsapp ? text.terms.closedPayee : text.plan.closed}</p>
+          {/* No price means no message: nobody is asked to pay "?". */}
+          <p className="hint">
+            {upgrade.whatsapp && !PAYEE_NAME ? text.terms.closedPayee : text.plan.closed}
+          </p>
         </>
       )}
     </div>

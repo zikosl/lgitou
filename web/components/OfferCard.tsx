@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { handleContact, phoneContact, postUrl, type Contact } from "../lib/contact.ts";
 import { track } from "../lib/track.ts";
@@ -40,13 +40,13 @@ export function OfferCard({
   lang,
   text,
   offer,
-  kept = false,
+  removal,
 }: {
   lang: Lang;
   text: Dictionary;
   offer: Offer;
-  // Shown in the saved list: no button to save it again.
-  kept?: boolean;
+  // In the saved list: the button that removes it, instead of the save button.
+  removal?: ReactNode;
 }) {
   const contacts = offer.contact_phones.map(phoneContact);
   if (offer.contact_handle) contacts.push(handleContact(offer.contact_handle));
@@ -152,7 +152,7 @@ export function OfferCard({
         )}
       </div>
       <div className="actions">
-        {!kept && <SaveButton text={text} offerId={offer.id} />}
+        {removal ?? <SaveButton text={text} offerId={offer.id} />}
         <ReportButton text={text} offerId={offer.id} />
       </div>
     </li>

@@ -40,6 +40,18 @@ export function SavedView({ lang, text }: { lang: Lang; text: Dictionary }) {
     }
   }
 
+  // Inside the card it belongs to: no second list to scroll to.
+  const removal = (item: SavedList["items"][number]) => (
+    <button
+      type="button"
+      className="save"
+      aria-label={`${text.saved.remove}: ${item.title ?? `#${item.id}`}`}
+      onClick={() => void remove(item.id)}
+    >
+      {text.saved.remove}
+    </button>
+  );
+
   return (
     <section aria-live="polite">
       <h1>{text.saved.title}</h1>
@@ -67,7 +79,13 @@ export function SavedView({ lang, text }: { lang: Lang; text: Dictionary }) {
           <ul>
             {list.items.map((item) =>
               item.offer ? (
-                <OfferCard key={item.id} lang={lang} text={text} offer={item.offer} kept />
+                <OfferCard
+                  key={item.id}
+                  lang={lang}
+                  text={text}
+                  offer={item.offer}
+                  removal={removal(item)}
+                />
               ) : (
                 <li key={item.id} className="offer">
                   {item.title && (
@@ -86,21 +104,11 @@ export function SavedView({ lang, text }: { lang: Lang; text: Dictionary }) {
                       {text.source}
                     </a>
                   )}
+                  <div className="actions">{removal(item)}</div>
                 </li>
               ),
             )}
           </ul>
-          {list.items.length > 0 && (
-            <ul className="remove-list">
-              {list.items.map((item) => (
-                <li key={item.id}>
-                  <button type="button" onClick={() => void remove(item.id)}>
-                    {text.saved.remove}: <bdi dir="auto">{item.title ?? `#${item.id}`}</bdi>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
         </>
       )}
     </section>

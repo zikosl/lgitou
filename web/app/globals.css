@@ -569,8 +569,7 @@ button {
 }
 
 /* Plan, counters, upgrade, saved */
-.usage ul,
-.remove-list {
+.usage ul {
   list-style: none;
   padding: 0;
   margin: 0 0 12px;
@@ -723,14 +722,8 @@ button {
   max-width: 100%;
 }
 
-.save,
-.remove-list button {
+.save {
   min-height: 44px;
-}
-
-.remove-list button {
-  width: 100%;
-  text-align: start;
 }
 
 /* Consent: both choices have the same size and weight. */

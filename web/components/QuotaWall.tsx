@@ -40,6 +40,7 @@ export function QuotaWall({
           {text.wall.back} <bdi>{when}</bdi>.
         </p>
       )}
+      {kind === "photo" && <p>{text.wall.nameStillOpen}</p>}
       <Link className="primary" href={`/${lang}/pricing`}>
         {text.more.see}
       </Link>

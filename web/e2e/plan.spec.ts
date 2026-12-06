@@ -193,6 +193,7 @@ test("a reached limit says when searches come back", async ({ page }) => {
 
   await expect(page.getByText("كملت البحوث تاع هاد السمانة.")).toBeVisible();
   await expect(page.getByText(/يرجعولك في/)).toBeVisible();
+  await expect(page.getByText(/قلّب بالسمية/)).toBeVisible();
   await expect(page.getByRole("link", { name: "شوف الباقات" })).toBeVisible();
   await page.screenshot({ path: `${SCREENS}/quota-wall-ar.png`, fullPage: true });
 });

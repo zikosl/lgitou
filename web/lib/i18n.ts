@@ -15,7 +15,7 @@ const ar = {
   tagline: "صوّرها… لقيتو",
   subtitle:
     "ابعث صورة ولا screenshot تاع أي منتج، نوريوك عند شكون كاين بالجملة، بشحال، ومنين. من قنوات الجملة الجزائرية على تيليغرام.",
-  contactFree: "📞 نيمرو الجملاجي (ولا التيليغرام تاعو) باطل في كل عرض.",
+  contactFree: "📞 نيمرو الجملاجي (ولا التيليغرام تاعو) بلاش في كل عرض.",
   photoButton: "صوّر ولا اختار من الغاليري",
   privacy: "التصويرة اللي تقلب بيها ما تتحفظش.",
   orName: "ولا اكتب سمية المنتج",
@@ -58,7 +58,7 @@ const ar = {
   retry: "عاود",
   login: {
     title: "ادخل باش نكمّلو البحث",
-    free: "الحساب باطل، وبلا كلمة سر: غير الإيمايل والكود.",
+    free: "الحساب بلاش، وبلا كلمة سر: غير الإيمايل والكود.",
     email: "الإيمايل تاعك",
     send: "ابعثلي الكود",
     sentTo: "بعثنا كود على",
@@ -158,7 +158,7 @@ const ar = {
   },
   terms: {
     title: "قبل ما تخلص",
-    pay: "الخلاص يدوي: BaridiMob ولا CCP (بوصل). تبعث الرسالة في واتساب ونبعثولك الرقم ولا RIP هنا.",
+    pay: "الخلاص يدوي: BaridiMob ولا CCP (بوصل). تبعث الرسالة في واتساب ونبعثولك الرقم ولا RIP في واتساب.",
     number: "رقم واتساب: {number}",
     payee: "الخلاص يروح لـ {name}.",
     activate:
@@ -177,7 +177,7 @@ const ar = {
     intro: "خلاص مسبق لمدة 30 ولا 90 يوم. ما كاش تجديد أوتوماتيكي.",
     contactFree: "نيمرو الجملاجي ورابط القناة باينين في كل الباقات، حتى المجانية. تخلص على الأداة برك.",
     recommended: "اللي ننصحو بيها",
-    free: "باطل",
+    free: "بلاش",
     for30: "30 يوم",
     for90: "90 يوم",
     perMonth: "{price} للشهر",
@@ -198,7 +198,7 @@ const ar = {
     deviceTwo: "جهازين، واحد برك يخدم في نفس الوقت",
     accounts: "{n} حسابات للفريق، والحدود لكل حساب",
     trial: "أول {n} أيام من التسجيل: كل العروض والمقارنة، بنفس حدود المجاني",
-    startFree: "ابدا باطل",
+    startFree: "ابدا بلاش",
     choose: "اختار {plan}",
     chosen: "اخترت {plan}",
     signIn: "ادخل للحساب باش تكمل",
@@ -218,6 +218,7 @@ const ar = {
       "سعر المؤسسين: أول {limit} مشترك، ولا حتى {until} (اللي يجي اللول)، يبقالهم نفس السعر إذا جددو قبل النهاية ولا في 7 أيام من بعدها. الحدود تقدر تتبدل بإشعار 15 يوم. خلّصو لحد الآن: {taken}.",
   },
   wall: {
+    nameStillOpen: "حد البحث بالتصويرة وحد البحث بالسمية كل واحد وحدو. إذا مازال عندك في السمية، قلّب بالسمية.",
     quota_week: "كملت البحوث تاع هاد السمانة.",
     quota_month: "كملت البحوث تاع هاد الشهر.",
     back: "يرجعولك في",
@@ -511,6 +512,7 @@ const fr: Dictionary = {
       "Prix fondateurs : les {limit} premiers abonnés, ou jusqu'au {until} (au premier des deux), gardent le même prix s'ils renouvellent avant la fin ou dans les 7 jours qui suivent. Les limites peuvent changer avec 15 jours de préavis. Abonnés à ce jour : {taken}.",
   },
   wall: {
+    nameStillOpen: "La photo et le nom ont chacun leur limite. S'il te reste des recherches par nom, cherche par nom.",
     quota_week: "Tu as utilisé toutes les recherches de cette semaine.",
     quota_month: "Tu as utilisé toutes les recherches de ce mois.",
     back: "Elles reviennent le",
@@ -802,6 +804,7 @@ const en: Dictionary = {
       "Founder price: the first {limit} subscribers, or until {until} (whichever comes first), keep the same price if they renew before the end or within 7 days after it. Limits may change with 15 days' notice. Subscribers so far: {taken}.",
   },
   wall: {
+    nameStillOpen: "Photo and name searches have separate limits. If you have name searches left, search by name.",
     quota_week: "You used all the searches of this week.",
     quota_month: "You used all the searches of this month.",
     back: "They come back on",
