@@ -4,6 +4,7 @@ With ACCOUNTS=off (this machine only) nobody logs in: these endpoints say so and
 the search asks for nothing.
 """
 
+import ipaddress
 import secrets
 import sys
 from collections.abc import Callable
@@ -107,6 +108,23 @@ def viewer_access(
 Counters = Annotated[limits.RedisLimiter, Depends(limiter)]
 
 
+def address(request: Request) -> str:
+    """The network address that limits count. In production uvicorn takes it from
+    the header our own proxy sets (infra/deploy); the code never reads a header.
+    One IPv6 line holds a whole /64: its addresses count as one.
+    """
+    host = request.client.host if request.client else "unknown"
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return host
+    if ip.version == 4:
+        return str(ip)
+    if ip.ipv4_mapped is not None:
+        return str(ip.ipv4_mapped)
+    return str(ipaddress.ip_network((ip, 64), strict=False))
+
+
 def check_burst(
     request: Request,
     conf: settings.Settings,
@@ -122,8 +140,7 @@ def check_burst(
         burst.check(
             conn,
             counters,
-            # The peer of the connection: a header of the client proves nothing.
-            ip=request.client.host if request.client else "unknown",
+            ip=address(request),
             user_id=account.user_id if account else None,
             device_id=account.device_id if account else None,
             kind=kind,
@@ -137,6 +154,31 @@ def address_limit(
 ) -> None:
     """For endpoints open to visitors: the limit of the network address."""
     check_burst(request, conf, conn, counters)
+
+
+def address_cap(name: str, most: int, window_seconds: int):
+    """A limit per address with its own counter, so that it never eats the search
+    budget of the phones behind one mobile address. Open when Redis is down.
+    """
+
+    def check(request: Request, conf: Settings, counters: Counters) -> None:
+        if not conf.accounts:
+            return
+        try:
+            hits = counters.hit(f"cap:{name}:{address(request)}", window_seconds)
+        except limits.LimiterUnavailable:
+            return
+        if hits > most:
+            raise error(429, "too_fast", retry_after=window_seconds)
+
+    return check
+
+
+# Hidden anti-abuse caps (estimates, to review with real traffic). High enough for
+# many sellers behind one carrier address.
+price_cap = address_cap("prices", 120, 60)
+image_cap = address_cap("images", 900, 60)
+report_cap = address_cap("report", 30, 3600)
 
 
 def _accounts_on(conf: Settings) -> None:
@@ -389,7 +431,7 @@ class FoundingOut(BaseModel):
     until: str
 
 
-@router.get("/founding", dependencies=[Depends(_accounts_on)])
+@router.get("/founding", dependencies=[Depends(_accounts_on), Depends(price_cap)])
 def founding(conn: Database) -> FoundingOut:
     """Public: how many founding places are really taken."""
     return FoundingOut(**asdict(billing.founding_status(conn)))
@@ -428,7 +470,7 @@ class PlansOut(BaseModel):
     whatsapp: str | None
 
 
-@router.get("/plans", dependencies=[Depends(_accounts_on)])
+@router.get("/plans", dependencies=[Depends(_accounts_on), Depends(price_cap)])
 def price_list(conn: Database, account: MaybeAccount) -> PlansOut:
     """Public. A signed-in founder sees the price kept for them."""
     user_id = account.user_id if account else None

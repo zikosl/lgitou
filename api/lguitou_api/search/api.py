@@ -30,6 +30,8 @@ from lguitou_api.accounts.api import (
     UsageOut,
     address_limit,
     check_burst,
+    image_cap,
+    report_cap,
     require_account,
     usage_out,
     viewer_access,
@@ -537,7 +539,9 @@ def _json_only(request: Request) -> None:
 
 
 @router.post(
-    "/offers/{offer_id}/report", status_code=201, dependencies=[Depends(_json_only)]
+    "/offers/{offer_id}/report",
+    status_code=201,
+    dependencies=[Depends(_json_only), Depends(report_cap)],
 )
 def report_offer(offer_id: int, report: ReportIn, conn: Database) -> ReportOut:
     """"Report this offer". Nothing is hidden until a person has read it."""
@@ -647,7 +651,9 @@ def forget_offer(saved_id: int, account: Searcher, conn: Database) -> None:
         raise _error(404, "saved_not_found")
 
 
-@router.get("/images/{key:path}", response_class=Response)
+@router.get(
+    "/images/{key:path}", response_class=Response, dependencies=[Depends(image_cap)]
+)
 def image(
     key: str, conn: Database, storage: Annotated[Storage, Depends(image_storage)]
 ) -> Response:
