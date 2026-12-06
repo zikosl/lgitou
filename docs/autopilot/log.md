@@ -123,3 +123,16 @@ RESUME 0013: ne pas toucher: achat VPS/domaine, BotFather token reel, remplissag
 RESUME 0013: quand tout ce qui est possible sans Mounir est fini, ecrire BLOCKED avec la liste exacte de ce qui manque
 RESUME 0013: stop seulement bug dur, meme erreur 2x
 2026-12-06 · 0013-P1 · done · 400 sbab: thinkingBudget 0 marfoud f gemini-3.5-flash-lite -> thinkingLevel minimal; 429 = free tier 15 req/min -> pacing 4.5 s f make_client · test reel data/sample: 30/30 answered+valid, 19 fihom items, 0.0089 USD (~0.30 USD / 1000 posts, estimation) · tests ingest 513 pass (DB) · BLOCKED 0012 mdfou3 · next: 0013-P2
+2026-12-06 · 0013-P2 · done · /pricing mstaqila (ar/fr/en, ghir features mabniyin; historique + CSV f "mazal ma kaynch") · price lock fondateur f renouvellement (migr 0021, 30+90 nfs l plan, <=7 j, qraya ta3 0001 + package-final 227/336; switch plan ba3d ghlaq = prix jdid) · admin quote + add-seat/remove-seat Business (kan nages: 3 comptes) · fix web: events search_zero_result_seen + save_offer ma kanouch yetb3thou · e2e pricing/alerts/events: 40 pass 3 skip, unit 31 · limite IP: IPv6 /64 + caps plans/images/report · roles DB lguitou_api/lguitou_worker (API 244 pass b role mqyed, roles 28), compose admin + bot (profile) · 2FA admin = TOTP f SSH (HARDENING 1b, ma tjerrebch bla VPS) · mazal: STOP · Mounir: Business fih CSV + historique f 0001 w ma mabniyinch: ybni wela ybi3 bla hom? · next: 0013-P3
+2026-12-06 · 0013-P3 · [~] · Minors #9 #11 #12 #16 #17 #18 khlsou (unit 31, e2e 40 pass 3 skip) · #15 yehtaj waqt taf3il 7a9i9i (ma nkhtar3ouch) · #10 resend countdown mazal · docs legaux: version en (draft) · ma tdarch: regression kamla b groupes (disk), review-loop 3la /pricing
+FINDING (juriste): table events ma 3ndhach purge f retention (_ACCOUNT_DATA) w ma mdkoura ch f privacy.md; reports tani. Mounir/avocat: mouddat l7efd, mba3dha code + texte.
+BLOCKED · 2026-12-06 · disk C: 0.05-0.11 GB free (0009: stop ta7t 1 GB; disk 3amer ykhesser PostgreSQL local). Kan 2.8 GB f bdyat l jawla, 1.3 GB wast, sbab ma t7a99ech (mumkin pagefile / Docker). Ms7t ghir web/.next + web/test-results (ta3 l build). Postgres + Redis mazal healthy f akher verification.
+BLOCKED · li ykhssni mn Mounir:
+ 1. disk: khalli >= 3 GB free (restart PC ysaghar pagefile; Docker Desktop disk). Mba3d: regression kamla: py -3.12 -S scripts/venv_run.py --require-db --test-db lguitou_search_test pytest -q api/tests (+ ingest/tests, + --api-role 3la tests HTTP) · npm --prefix web run build + e2e
+ 2. VPS + domain + DNS A, age-keygen, stockage offsite, poids CLIP + SHA-256, restore test, TOTP SSH (HARDENING 1b), API_DB_PASSWORD + WORKER_DB_PASSWORD f env.prod
+ 3. BotFather: ALERTS_BOT_TOKEN + TELEGRAM_BOT_USERNAME (bot alertes, machi ta3 monitoring)
+ 4. [A REMPLIR] legal (nom, NIF, adresse, hebergeur, payee, ANPDP, INAPI) + avocat · WHATSAPP_NUMBER + NEXT_PUBLIC_PAYEE_NAME
+ 5. qrar: Business fih CSV + historique (0001) ma mabniyinch: ybni wela ybi3 bla hom? (page /pricing t9oul "mazal ma kaynch"); "support WhatsApp b priorite" ma mdkour ch f page
+ 6. qrar: "wsal lyoum" live kol 10 min (package-final) vs collecte kol 3 h: page ma t9oul walou 3la fréquence
+ 7. waqt taf3il 3adi (#15) · Google/Telegram login clés · Meta Pixel ID + token CAPI · 200 tsawer Gate 1 · testers beta + load test ~50 users
+ 8. qbel publication /pricing: review-loop (algerian-seller-tester)
