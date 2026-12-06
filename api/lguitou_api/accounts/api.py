@@ -395,6 +395,52 @@ def founding(conn: Database) -> FoundingOut:
     return FoundingOut(**asdict(billing.founding_status(conn)))
 
 
+class ListedPlanOut(BaseModel):
+    code: str
+    accounts: int
+    photo_week: int
+    photo_month: int
+    name_week: int
+    name_month: int
+    # null: no limit.
+    offers_per_search: int | None
+    comparison: bool
+    similar_products: bool
+    price_history_days: int | None
+    arrived_today_feed: str
+    arrived_today_limit: int | None
+    arrived_today_filters: bool
+    alerts_max: int
+    saved_max: int
+    devices_max: int
+    trial_days: int
+    prices: dict[int, int]
+    locked: bool
+
+
+class PlansOut(BaseModel):
+    plans: list[ListedPlanOut]
+    founding: FoundingOut
+    # null: nobody is signed in.
+    current: str | None
+    preselected: int
+    # null: payment is not open, no button is shown.
+    whatsapp: str | None
+
+
+@router.get("/plans", dependencies=[Depends(_accounts_on)])
+def price_list(conn: Database, account: MaybeAccount) -> PlansOut:
+    """Public. A signed-in founder sees the price kept for them."""
+    user_id = account.user_id if account else None
+    return PlansOut(
+        plans=[ListedPlanOut(**asdict(p)) for p in billing.catalogue(conn, user_id)],
+        founding=FoundingOut(**asdict(billing.founding_status(conn))),
+        current=plans.current_plan(conn, user_id).code if account else None,
+        preselected=billing.preselected_days(conn, user_id) if account else 30,
+        whatsapp=billing.whatsapp_number(),
+    )
+
+
 events_router = APIRouter()
 
 

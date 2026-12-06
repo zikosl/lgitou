@@ -2,6 +2,7 @@
 
     python -m lguitou_api.accounts.admin show EMAIL
     python -m lguitou_api.accounts.admin reset-devices EMAIL
+    python -m lguitou_api.accounts.admin quote EMAIL pro 90
     python -m lguitou_api.accounts.admin grant EMAIL pro 30
     python -m lguitou_api.accounts.admin activate EMAIL pro 90
 
@@ -17,7 +18,7 @@ from datetime import datetime
 
 import psycopg
 
-from lguitou_api.accounts import devices, otp, plans
+from lguitou_api.accounts import billing, devices, otp, plans
 from lguitou_api.config import database_url
 
 
@@ -60,17 +61,14 @@ def _give(
         ).fetchone()
         if terms is None or plan_code == "free":
             raise AdminError(f"{plan_code!r} is not a plan that can be granted")
-        price = None
+        price, founder, locked_at = None, False, None
         if paid:
-            row = conn.execute(
-                "SELECT id FROM plan_prices WHERE plan_code = %s "
-                "AND duration_days = %s AND effective_from <= now() "
-                "ORDER BY version DESC LIMIT 1",
-                (plan_code, days),
-            ).fetchone()
-            if row is None:
+            # One payment at a time: the 300th founding place is given once.
+            conn.execute("SELECT pg_advisory_xact_lock(hashtext('founding'))")
+            found = billing.quote(conn, user_id, plan_code, days)
+            if found is None:
                 raise AdminError(f"no price for {plan_code} {days} days")
-            price = row[0]
+            price, founder, locked_at = found.price_id, found.founder, found.locked_at
         mine = (
             "FROM subscriptions s JOIN subscription_members m "
             "ON m.subscription_id = s.id WHERE m.user_id = %s "
@@ -86,11 +84,12 @@ def _give(
         running = conn.execute(f"SELECT max(s.ends_at) {mine}", (user_id,)).fetchone()
         subscription, starts, ends = conn.execute(
             "INSERT INTO subscriptions (owner_user_id, plan_code, entitlements_id, "
-            "accounts, source, price_id, duration_days, starts_at, ends_at) VALUES "
-            "(%s, %s, %s, %s, %s, %s, %s, greatest(now(), %s), now()) "
+            "accounts, source, price_id, duration_days, founder, price_locked_at, "
+            "starts_at, ends_at) VALUES "
+            "(%s, %s, %s, %s, %s, %s, %s, %s, %s, greatest(now(), %s), now()) "
             "RETURNING id, starts_at, ends_at",
             (user_id, plan_code, terms[0], terms[1], "paid" if paid else "grant",
-             price, days, running[0]),
+             price, days, founder, locked_at, running[0]),
         ).fetchone()
         conn.execute(
             "INSERT INTO subscription_members (subscription_id, seat_no, accounts, "
@@ -105,7 +104,8 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("show", "reset-devices"):
         commands.add_parser(name).add_argument("email")
-    for name in ("grant", "activate"):
+    # "quote": the amount to ask for and to check on the receipt.
+    for name in ("quote", "grant", "activate"):
         give = commands.add_parser(name)
         give.add_argument("email")
         give.add_argument("plan", choices=("debutant", "pro", "business"))
@@ -119,11 +119,27 @@ def main(argv: list[str] | None = None) -> int:
             user = find_user(conn, args.email)
             if args.command == "reset-devices":
                 print(f"admin: {devices.reset(conn, user)} device(s) forgotten")
+            elif args.command == "quote":
+                found = billing.quote(conn, user, args.plan, args.days)
+                if found is None:
+                    raise AdminError(f"no price for {args.plan} {args.days} days")
+                print(f"admin: {args.plan} {args.days} days = {found.price_dzd} DA"
+                      f"{' (founding lock)' if found.locked_at else ''}")
             elif args.command in ("grant", "activate"):
                 give_plan = grant if args.command == "grant" else activate
-                _, starts, ends = give_plan(conn, user, args.plan, args.days)
+                subscription, starts, ends = give_plan(
+                    conn, user, args.plan, args.days
+                )
+                paid = conn.execute(
+                    "SELECT p.price_dzd, s.price_locked_at FROM subscriptions s "
+                    "JOIN plan_prices p ON p.id = s.price_id WHERE s.id = %s",
+                    (subscription,),
+                ).fetchone()
+                cost = "" if paid is None else (
+                    f" at {paid[0]} DA{' (founding lock)' if paid[1] else ''}"
+                )
                 print(f"admin: {args.plan} from {starts:%Y-%m-%d %H:%M %Z} "
-                      f"to {ends:%Y-%m-%d %H:%M %Z}")
+                      f"to {ends:%Y-%m-%d %H:%M %Z}{cost}")
             else:
                 plan = plans.current_plan(conn, user)
                 count = conn.execute(
