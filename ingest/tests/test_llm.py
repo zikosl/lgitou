@@ -117,6 +117,125 @@ def test_an_empty_key_is_refused():
         llm.AnthropicClient("")
 
 
+def gemini(handler, seen):
+    def record(request):
+        seen.append(request)
+        return handler(request)
+
+    return llm.GeminiClient(
+        "synthetic-gemini-key",
+        http_client=httpx2.Client(transport=httpx2.MockTransport(record)),
+    )
+
+
+def candidate(finish="STOP", text='{"items": []}', thoughts=0):
+    def handler(request):
+        return httpx2.Response(
+            200,
+            json={
+                "candidates": [
+                    {"content": {"parts": [{"text": text}]}, "finishReason": finish}
+                ],
+                "usageMetadata": {
+                    "promptTokenCount": 900,
+                    "candidatesTokenCount": 40,
+                    "thoughtsTokenCount": thoughts,
+                },
+            },
+        )
+
+    return handler
+
+
+def test_gemini_request_and_answer():
+    seen = []
+
+    reply = gemini(candidate(thoughts=10), seen).extract("rules", "<post>x</post>", SCHEMA)
+
+    assert reply == llm.Answer('{"items": []}', 900, 50, "STOP")
+    request = seen[0]
+    assert str(request.url) == (
+        f"https://generativelanguage.googleapis.com/v1beta/models/{llm.GEMINI_MODEL}:generateContent"
+    )
+    assert request.headers["x-goog-api-key"] == "synthetic-gemini-key"
+    assert "synthetic-gemini-key" not in str(request.url)
+    body = json.loads(request.content)
+    assert body["systemInstruction"] == {"parts": [{"text": "rules"}]}
+    assert body["contents"] == [{"role": "user", "parts": [{"text": "<post>x</post>"}]}]
+    config = body["generationConfig"]
+    assert config["responseMimeType"] == "application/json"
+    assert config["responseJsonSchema"] == SCHEMA
+    assert config["maxOutputTokens"] == llm.MAX_OUTPUT_TOKENS
+    assert config["thinkingConfig"] == {"thinkingLevel": "minimal"}
+
+
+@pytest.mark.parametrize("finish", ["MAX_TOKENS", "SAFETY"])
+def test_gemini_unfinished_answer_keeps_its_cost(finish):
+    reply = gemini(candidate(finish), []).extract("s", "t", SCHEMA)
+
+    assert reply.text is None
+    assert (reply.input_tokens, reply.output_tokens) == (900, 40)
+
+
+@pytest.mark.parametrize(
+    ("status", "billed"), [(401, False), (400, False), (429, False), (503, True)]
+)
+def test_gemini_errors_keep_the_request_out_of_the_message(status, billed):
+    def handler(request):
+        return httpx2.Response(status, json={"error": {"message": "POST BODY HERE"}})
+
+    with pytest.raises(llm.LLMUnavailable) as error:
+        gemini(handler, []).extract("s", "secret post", SCHEMA)
+
+    assert error.value.may_be_billed is billed
+    assert error.value.transient is (status >= 500)
+    assert "POST BODY HERE" not in str(error.value)
+
+
+def test_gemini_network_failure():
+    def handler(request):
+        raise httpx2.ConnectError("down", request=request)
+
+    with pytest.raises(llm.LLMUnavailable) as error:
+        gemini(handler, []).extract("s", "t", SCHEMA)
+
+    assert error.value.may_be_billed is True and error.value.transient is True
+
+
+def test_gemini_empty_key_and_unknown_model_are_refused():
+    with pytest.raises(ValueError):
+        llm.GeminiClient("")
+    with pytest.raises(ValueError):
+        llm.GeminiClient("k", model="gemini-unpriced")
+
+
+def test_provider_choice():
+    assert isinstance(llm.make_client("gemini", "k"), llm.GeminiClient)
+    assert isinstance(llm.make_client("anthropic", "k"), llm.AnthropicClient)
+    with pytest.raises(ValueError):
+        llm.make_client("other", "k")
+
+
+def test_gemini_cost():
+    assert llm.cost_usd(llm.GEMINI_MODEL, 1_000_000, 1_000_000) == Decimal("2.80")
+
+
 def test_cost():
     assert llm.cost_usd(llm.MODEL, 1_000_000, 1_000_000) == Decimal("0.60")
     assert llm.cost_usd(llm.MODEL, 1097, 390) == Decimal("0.0003047")
+
+
+def test_gemini_calls_are_spaced(monkeypatch):
+    clock = [100.0]
+    slept = []
+    monkeypatch.setattr(llm.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(llm.time, "sleep", slept.append)
+    client = llm.GeminiClient("k", http_client=object(), min_interval_s=4.5)
+
+    client._pace()
+    clock[0] += 1.5
+    client._pace()
+    clock[0] += 10
+    client._pace()
+
+    assert slept == [3.0]

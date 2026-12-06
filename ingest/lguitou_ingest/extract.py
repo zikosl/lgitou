@@ -39,6 +39,7 @@ MAX_PHONES = 3
 # Server or network failures a post may meet before it is marked failed: one retry.
 MAX_ATTEMPTS = 2
 KEY_VARIABLE = "LGUITOU_ANTHROPIC_API_KEY"
+GEMINI_KEY_VARIABLE = "GEMINI_API_KEY"
 BUDGET_VARIABLE = "LLM_BUDGET_USD"
 
 
@@ -475,11 +476,15 @@ def main(argv: list[str] | None = None) -> int:
 
         url = config.database_url()
         gate = config.legal_gate()
-        key = os.environ.get(KEY_VARIABLE, "").strip()
+        provider = os.environ.get("LLM_PROVIDER", "anthropic").strip().lower()
+        if provider not in llm.PROVIDERS:
+            raise ValueError(f"LLM_PROVIDER must be one of {', '.join(llm.PROVIDERS)}")
+        key_variable = GEMINI_KEY_VARIABLE if provider == "gemini" else KEY_VARIABLE
+        key = os.environ.get(key_variable, "").strip()
         client, budget = None, Decimal(0)
         if key:
             budget = _budget(os.environ)
-            client = llm.AnthropicClient(key)
+            client = llm.make_client(provider, key)
         with psycopg.connect(url, autocommit=True, connect_timeout=10) as conn:
             if not conn.execute(
                 "SELECT pg_try_advisory_lock(%s)", (LOCK_KEY,)
@@ -496,7 +501,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"extract: {type(error).__name__}: {error}", file=sys.stderr)
         return 1
     if client is None:
-        print(f"extract: no {KEY_VARIABLE}, text posts read by local rules")
+        print(f"extract: no {key_variable}, text posts read by local rules")
     print(f"extract: {report.summary()}")
     return 1 if report.failed or report.stopped else 0
 

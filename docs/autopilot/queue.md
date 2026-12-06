@@ -53,8 +53,8 @@ Tertib (0005): 08, P60, 07, 10, 11 photo, 13, 09, 11 texte, 12.
 
 ## الأسابيع 9-12 · الخلاص والإطلاق
 - [x] 21. backend-dev + frontend-dev: صفحة الأسعار والخلاص (package-final §6-§9)، admin تفعيل 30/90، عداد المؤسسين.
-- [ ] 22. backend-dev: تنبيهات Telegram bot + مقارنة الأسعار.
-- [ ] 23. juriste: CGU، mentions légales، الخصوصية (drafts، [LAWYER]).
+- [~] 22. backend-dev: تنبيهات Telegram bot + مقارنة الأسعار.
+- [~] 23. juriste: CGU، mentions légales، الخصوصية (drafts، [LAWYER]).
 - [ ] CHAPTER END · Launch / Gate 3: full council.
 - [ ] 24. STOP: الإطلاق والإشهار يحتاجو Mounir.
 
@@ -83,4 +83,4 @@ Tertib (0005): 08, P60, 07, 10, 11 photo, 13, 09, 11 texte, 12.
 - [x] T14-17 taches 14 a 17 de la file (Gate 1 reporte): 15 16 17 [x], 14 [~] ghir Google/Telegram login (mqeddmin, 0010)
 
 ## 0012 GEMINI
-- [~] (code + tests OK, test reel 30 posts bloque: 429 quota Gemini) Ajouter Gemini comme fournisseur d'extraction dans llm.py: LLM_PROVIDER=gemini ou anthropic, cle GEMINI_API_KEY lue depuis .env, meme schema JSON strict, tests avec faux client, cout recalcule avec les prix officiels Gemini (a verifier sur le site), garder LLM_BUDGET_USD. Ne jamais afficher la cle dans les logs. Puis tester sur 30 posts reels de data/sample.
+- [x] (2026-12-06: test reel 30 posts 30/30 valid) Ajouter Gemini comme fournisseur d'extraction dans llm.py: LLM_PROVIDER=gemini ou anthropic, cle GEMINI_API_KEY lue depuis .env, meme schema JSON strict, tests avec faux client, cout recalcule avec les prix officiels Gemini (a verifier sur le site), garder LLM_BUDGET_USD. Ne jamais afficher la cle dans les logs. Puis tester sur 30 posts reels de data/sample.
