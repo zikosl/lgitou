@@ -136,3 +136,21 @@ BLOCKED · li ykhssni mn Mounir:
  6. qrar: "wsal lyoum" live kol 10 min (package-final) vs collecte kol 3 h: page ma t9oul walou 3la fréquence
  7. waqt taf3il 3adi (#15) · Google/Telegram login clés · Meta Pixel ID + token CAPI · 200 tsawer Gate 1 · testers beta + load test ~50 users
  8. qbel publication /pricing: review-loop (algerian-seller-tester)
+2026-12-06 · autopilot · BLOCKED · disk C: 110 MB free (df), nfs l'mochkil mrtin (0009: stop ta7t 1 GB) · jerrebt: df + qrayt queue; 9yas l'dossiers/docker yehtaj approval, ma tdarch · ma khdemt 7atta task, ma commitit walou · ykhssni mn Mounir: khalli >= 3 GB free, mba3d 3awed run-autopilot (regression kamla, CHAPTER END Gate 2) + l'liste 2-8 lfouq
+RESUME 0014: BLOCKED disque = ANNULE, disque libere (>= 3 GB), ne pas s'arreter dessus
+RESUME 0014: priorite 1: regression complete par groupes (api/tests, ingest/tests, --api-role pour les tests HTTP), npm run build, e2e
+RESUME 0014: priorite 2: review-loop sur /pricing (algerian-seller-tester) jusqu'a 0 Blocker et 0 Major; corriger #10 resend countdown
+RESUME 0014: priorite 3: events: purge dans la retention (_ACCOUNT_DATA) avec duree par defaut 90 jours, puis mention dans privacy.md (duree a confirmer par avocat)
+RESUME 0014: decisions par defaut: Business sans CSV ni historique = ecrire clairement 'bientot' sur /pricing et ne pas le promettre; 'wsal lyoum' = collecte toutes les 3 h, afficher la frequence reelle sur la page
+RESUME 0014: ensuite CHAPTER END Gate 2 en mini-council, puis ecrire BLOCKED avec la liste exacte de ce qui manque de Mounir
+RESUME 0014: ne pas toucher: VPS/domaine, BotFather token reel, [A REMPLIR], Gate 1, #15
+RESUME 0014: stop seulement bug dur, disque < 1 GB, meme erreur 2x
+RESUME 0014: BLOCKED disque = ANNULE, disque libere (>= 3 GB), ne pas s'arreter dessus
+RESUME 0014: priorite 1: regression complete par groupes (api/tests, ingest/tests, --api-role pour les tests HTTP), npm run build, e2e
+RESUME 0014: priorite 2: review-loop sur /pricing (algerian-seller-tester) jusqu'a 0 Blocker et 0 Major; corriger #10 resend countdown
+RESUME 0014: priorite 3: events: purge dans la retention (_ACCOUNT_DATA) avec duree par defaut 90 jours, puis mention dans privacy.md (duree a confirmer par avocat)
+RESUME 0014: decisions par defaut: Business sans CSV ni historique = ecrire clairement 'bientot' sur /pricing et ne pas le promettre; 'wsal lyoum' = collecte toutes les 3 h, afficher la frequence reelle sur la page
+RESUME 0014: ensuite CHAPTER END Gate 2 en mini-council, puis ecrire BLOCKED avec la liste exacte de ce qui manque de Mounir
+RESUME 0014: ne pas toucher: VPS/domaine, BotFather token reel, [A REMPLIR], Gate 1, #15
+RESUME 0014: stop seulement bug dur, disque < 1 GB, meme erreur 2x
+2026-12-06 · autopilot · 0014 P1a: regression api/tests 737 pass (889s), ingest/tests 541 pass (310s), disque 3.5 GB. ba9i: --api-role HTTP, npm build, e2e, review-loop /pricing, events purge 90j, CHAPTER END Gate 2
