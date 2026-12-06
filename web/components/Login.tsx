@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { SearchError, requestCode, verifyCode, type ErrorCode } from "../lib/api.ts";
-import { moment } from "../lib/format.ts";
+import { fill, moment } from "../lib/format.ts";
 import { track } from "../lib/track.ts";
 import type { Dictionary, Lang } from "../lib/i18n.ts";
 import type { Login as LoggedIn } from "../lib/types.ts";
+
+const RESEND_SECONDS = 30;
 
 // E-mail, then the code received. No password.
 export function Login({
@@ -28,6 +30,14 @@ export function Login({
   const [step, setStep] = useState<"email" | "code">("email");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<{ code: ErrorCode; until: string } | null>(null);
+
+  // Seconds before the code can be asked again (the server limits it too).
+  const [wait, setWait] = useState(0);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const timer = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -51,6 +61,7 @@ export function Login({
       await requestCode(email.trim());
       setCode("");
       setStep("code");
+      setWait(RESEND_SECONDS);
     });
 
   function submit(event: FormEvent) {
@@ -132,8 +143,8 @@ export function Login({
       </button>
       {step === "code" && (
         <div className="actions">
-          <button type="button" disabled={busy} onClick={() => void send()}>
-            {text.login.resend}
+          <button type="button" disabled={busy || wait > 0} onClick={() => void send()}>
+            {wait > 0 ? fill(text.login.resendIn, { s: wait }) : text.login.resend}
           </button>
           <button
             type="button"
