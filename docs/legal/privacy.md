@@ -61,4 +61,34 @@ Responsable de traitement : [A REMPLIR : nom], WhatsApp [A REMPLIR]. Accès, cor
 
 **Déclaration :** nous déposons la déclaration ANPDP avant les premiers utilisateurs réels. [LAWYER : déclaration ou autorisation, dossier, délais.]
 
-*English version: on demand, after the lawyer confirms the AR/FR text.*
+---
+
+# Privacy policy · Lguitou
+
+*English draft (2026-12-06), translated from the Arabic and French text above. Not reviewed by a lawyer.*
+
+Data controller: [A REMPLIR: name], WhatsApp [A REMPLIR]. Access, correction, deletion: on WhatsApp or from the Account page.
+
+| Data | Why | How long |
+|---|---|---|
+| Email (sign-in with a code) | your account | until the account is deleted |
+| Session (hashed token) and device (hashed random cookie) | security, device limits | session 30 days, device until deletion |
+| Searches (words, date, count) and usage counters | limits, better search | 12 months, erased with the account |
+| Saved offers (reference, title, link, date; no number or price copied) | your list | until removed or the account is deleted |
+| Telegram alerts: chat_id, consent date, text version (v1) | sending you new offers | until unlinked, /stop or account deletion |
+| Free trial register (HMAC of email and device, no clear email) | preventing a second trial | 90 days, kept after account deletion [LAWYER] |
+| Payment receipt (received on WhatsApp) | activation and accounting | [LAWYER: accounting retention period] |
+
+**What we do not keep:** your search photo is never stored (it is analysed, then dropped). We do not sell your data. No advertising email without your consent.
+
+**Wholesaler data:** the name, number and channel link that a wholesaler published openly on Telegram are shown as published so that sellers can reach them. A wholesaler can ask for removal within 48 hours (see the terms). [LAWYER: legal basis for showing these numbers.]
+
+**Meta Pixel:** off unless you accept it in the banner; "Refuse" is as easy as "Accept". No search word, email or number is sent. You can withdraw your consent.
+
+**Telegram alerts:** your account is linked only after an explicit consent box (text v1); we keep the chat_id only, no username and no phone number. Every message says how to stop (/stop). Unlinking or deleting the account erases the chat_id. If you block the bot, the link is removed.
+
+**Who receives data:** the host (VPS) [A REMPLIR], the email provider [A REMPLIR], Telegram (alerts), Meta (if the Pixel is accepted). [LAWYER: transfer outside Algeria, is an ANPDP authorisation needed?]
+
+**Your rights:** access, correction, deletion, objection, withdrawal of consent. We answer within [LAWYER: legal deadline]. You can also complain to the ANPDP.
+
+**Declaration:** we file the ANPDP declaration before the first real users. [LAWYER: declaration or authorisation, file, deadlines.]

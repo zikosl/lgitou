@@ -37,4 +37,22 @@ Version li tetsejjel f `terms_version`: `cgu-v1` (ma tetbeddelch bla ma tbeddel 
 12. **Modification.** Préavis de 15 jours pour tout changement touchant le payant. Continuer après la date vaut acceptation ; sinon tu peux supprimer ton compte.
 13. **Droit applicable.** Droit algérien. Tribunal compétent : [LAWYER]. Règlement amiable d'abord.
 
-*English version: on demand, after the lawyer confirms the AR/FR text.*
+---
+
+# Terms of use · Lguitou
+
+*English draft (2026-12-06), translated from the Arabic and French text above. Not reviewed by a lawyer. [LAWYER: which language prevails if the versions differ.]*
+
+1. **Publisher.** Lguitou is run by [A REMPLIR: full name], auto-entrepreneur, NIF/IFU [A REMPLIR], address [A REMPLIR], WhatsApp [A REMPLIR]. [LAWYER: business form and mandatory information.]
+2. **The service.** Lguitou gathers wholesale offers that wholesalers publish openly in public Telegram channels, and lets you search them by photo or by name. **We do not sell goods, we do not deliver, and we are not a party to the deal between you and the wholesaler.** Price, quantity and availability are set by the wholesaler: check them with the wholesaler before paying. An offer may be old or may change. [LAWYER: limitation of liability.]
+3. **The wholesaler stays visible.** The wholesaler's name, the channel link and the contact they published themselves are never behind a payment, on any plan.
+4. **Account.** Sign in with an email and a one-time code. One account per person. The number of devices depends on the plan. Accounts are not shared (Business: 3 accounts). You can delete your account at any time; deletion erases your data as described in the privacy policy.
+5. **Plans and prices** (DZD, 30 or 90 days): Free (trial) · Débutant 990 / 2,590 · Pro 1,490 / 3,890 · Business 3,900 / 9,990 (3 accounts). The price shown at the time of payment applies. The founder price is guaranteed for the duration stated on the page.
+6. **Limits.** Each plan has a number of photo and name searches per week (reset every Sunday at 00:00, Algiers time) and per month (30 days from activation or sign-up). Nothing carries over. The counter is always visible. An abuse protection (429) exists and is not counted as a search.
+7. **Payment.** Prepaid and manual: BaridiMob or CCP with a receipt, through WhatsApp. **No automatic renewal:** at the end of the period the plan stops and nothing is charged. Activation within 48 hours at most after the receipt is checked.
+8. **Refunds.** **There is no money-back guarantee if you change your mind** (the free plan is the trial). A refund or an extension (your choice) only in 4 cases: the service is down for more than 48 hours in a row, the plan is not activated within 48 hours of the receipt, you paid twice, or the amount was wrong. Ask within 7 days on the same WhatsApp; the refund uses the same means of payment. [LAWYER: are these cases enough under consumer law, and is the 7-day period valid?]
+9. **Not allowed.** Reselling or publishing the database, automated scraping, getting around the limits with fake accounts, using the contacts for spam or harassment.
+10. **Telegram channels.** A channel owner or wholesaler who wants an offer or a channel removed writes to us on WhatsApp; removal within 48 hours of an accepted request. [LAWYER: can 48 hours be promised in writing, and what about backups.]
+11. **Ownership.** The site and the app belong to [A REMPLIR]. Wholesalers' offers and images remain theirs; we show only what is needed, with a link to the source. [LAWYER: copyright on the images.]
+12. **Changes.** 15 days' notice before any change affecting paid plans. Continuing after that date means acceptance; otherwise you can delete your account.
+13. **Applicable law.** Algerian law. Competent court: [LAWYER]. We try to settle amicably first.
