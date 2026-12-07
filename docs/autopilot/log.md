@@ -229,3 +229,5 @@ RESUME 0017 travail sans Mounir
 RESUME 0017 travail sans Mounir
 RESUME 0017 travail sans Mounir
 2026-12-07 · 0017 Q1 · done · 403 /events = bad_origin: défaut local ma kanch fih 3100 (stack li yemchi daba b .env: 401 bla session, 403 ghir bla Origin; log API ta3 l-403 ma l9itouch). Zedt 3100 f LOCAL_ORIGINS (ghir APP_ENV=local) + test (2 fail qbel, 82 pass mor: events+auth). API li mchghoula lazem restart bach tched l-code · next Q2
+2026-12-07 · 0017 Q3 · done · Gemini 50 posts: 47 valid, prix 28/33 (0 ghalet), min_qty 5/5, contact (local) 34/34 trouvés, 0.016 USD · docs/review/extraction.md
+2026-12-07 · 0017 Q4 · [~] · scripts/start-local.ps1 maktoub + RUN-LOCAL · MA TJERREBCH: session ma tkhallich lancer .ps1 (approval) · Mounir: lanci b -CheckOnly mba3d bla

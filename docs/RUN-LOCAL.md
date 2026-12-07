@@ -82,6 +82,14 @@ L'awel cycle y9ra 60 youm: yta3tel (3achrat d9aye9 wela akthar, estimation).
 
 ## 2. Kol youm (2 wela 3 terminals)
 
+Commande wa7da (Docker, migrate, API 8010, web 3100, collector bla doublon):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\start-local.ps1            # -Build mor tabdil f web\
+powershell -ExecutionPolicy Bypass -File scripts\start-local.ps1 -CheckOnly # wach khedam
+```
+Web 3100 yhder m3a API 8010 b `API_URL` f `web\.env.production.local`. Wela b l-yed:
+
 Terminal 1, API:
 ```powershell
 docker compose up -d --wait
