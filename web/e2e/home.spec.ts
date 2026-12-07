@@ -23,7 +23,8 @@ test("the 3D scene loads on the home and a card opens the example panel", async 
   await page.goto("/fr");
   const canvas = page.locator(".stage-canvas canvas");
   await expect(canvas).toBeVisible({ timeout: 15_000 });
-  expect(three.length).toBeGreaterThan(0);
+  // The bodies are read after the fact: the canvas can show before the list is filled.
+  await expect.poll(() => three.length).toBeGreaterThan(0);
   await canvas.scrollIntoViewIfNeeded();
   const box = (await canvas.boundingBox())!;
   const panel = page.locator(".found aside");

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { fetchPlans } from "../lib/api.ts";
 import { sendEvent } from "../lib/events.ts";
 import { amount, fill } from "../lib/format.ts";
+import { HOME } from "../lib/home-text.ts";
 import type { Dictionary, Lang } from "../lib/i18n.ts";
 import { PAYEE_NAME } from "../lib/payee.ts";
 import { planLines, startChoice } from "../lib/pricing.ts";
@@ -195,6 +196,11 @@ export function PricingView({ lang, text }: { lang: Lang; text: Dictionary }) {
           </Link>
         ) : (
           <>
+            {/* The same words as the home page, beside the button that pays. */}
+            <p className="hint activation">
+              {HOME[lang].pay.activation}: {HOME[lang].pay.activationValue} · {HOME[lang].pay.hours}:{" "}
+              <bdi>{HOME[lang].pay.hoursValue}</bdi>. {HOME[lang].pay.max}
+            </p>
             <label className="agree">
               <input
                 type="checkbox"

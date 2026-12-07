@@ -128,7 +128,7 @@ test("the home shows the counters, and the trial end with its date", async ({ pa
   });
   await page.goto("/ar");
   await expect(page.getByText("12 / 20")).toBeVisible();
-  await expect(page.getByText(/التجربة الكاملة تسالي في/)).toContainText("8 ديسمبر");
+  await expect(page.getByText(/التجربة تسالي في/)).toContainText("8 ديسمبر");
 });
 
 test("a visitor is told about the 7 days trial, on the home and on the sign-in", async ({
@@ -138,7 +138,7 @@ test("a visitor is told about the 7 days trial, on the home and on the sign-in",
     route.fulfill({ json: { accounts: true, user: null } }),
   );
   await page.goto("/ar");
-  await expect(page.getByText(/7 أيام تجربة كاملة/)).toBeVisible();
+  await expect(page.getByText(/7 أيام تشوف فيهم كل العروض/)).toBeVisible();
 });
 
 test("the payment summary page exists", async ({ page }) => {

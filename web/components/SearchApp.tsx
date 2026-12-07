@@ -283,6 +283,9 @@ export function SearchApp({ lang, text }: { lang: Lang; text: Dictionary }) {
           <Link href={`/${lang}/saved`} className="today-link">
             {text.saved.link}
           </Link>
+          <Link href={`/${lang}/alerts`} className="today-link">
+            {text.alerts.link}
+          </Link>
           </div>
           <HeroStage lang={lang} home={home} />
         </div>

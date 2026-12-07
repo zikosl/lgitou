@@ -47,7 +47,7 @@ const ar = {
   time: {
     title: "السعر ما يوقفش.",
     titleEnd: "قارن قبل ما تشري.",
-    intro: "حرّك الوقت وشوف كيفاش تتبدل الأسعار من بائع لبائع. وإذا درت تنبيه على منتج، توصلك رسالة في تيليغرام كي يوصل عرض جديد يشبهو.",
+    intro: "تاريخ السعر مازال ما كاينش في الموقع، هاد المخطط مثال يشرح الفكرة. حرّك الوقت وشوف كيفاش تتبدل الأسعار من بائع لبائع. وإذا درت تنبيه على منتج، توصلك رسالة في تيليغرام كي يوصل عرض جديد يشبهو.",
     play: "شغّل",
     pause: "وقّف",
     day: "اليوم",
@@ -121,7 +121,7 @@ const fr: HomeText = {
   time: {
     title: "Les prix bougent.",
     titleEnd: "Compare avant d'acheter.",
-    intro: "Déplace le temps et vois comment les prix changent d'un vendeur à l'autre. Avec une alerte sur un produit, tu reçois un message Telegram quand une nouvelle offre qui y ressemble arrive.",
+    intro: "L'historique des prix n'existe pas encore sur le site, ce graphique est un exemple pour expliquer l'idée. Déplace le temps et vois comment les prix changent d'un vendeur à l'autre. Avec une alerte sur un produit, tu reçois un message Telegram quand une nouvelle offre qui y ressemble arrive.",
     play: "Lecture",
     pause: "Pause",
     day: "Jour",
@@ -193,7 +193,7 @@ const en: HomeText = {
   time: {
     title: "Prices keep moving.",
     titleEnd: "Compare before you buy.",
-    intro: "Move through time and see how prices differ from one seller to another. With an alert on a product, you get a Telegram message when a new offer like it arrives.",
+    intro: "Price history is not on the site yet, this chart is an example of the idea. Move through time and see how prices differ from one seller to another. With an alert on a product, you get a Telegram message when a new offer like it arrives.",
     play: "Play",
     pause: "Pause",
     day: "Day",

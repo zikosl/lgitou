@@ -15,9 +15,9 @@ const base = {
 const list = (current: string | null) => ({
   plans: [
     { ...base, code: "free", offers_per_search: 3, comparison: false, trial_days: 7, prices: {} },
-    { ...base, code: "debutant", prices: { "30": 990, "90": 2590 } },
-    { ...base, code: "pro", similar_products: true, devices_max: 2, prices: { "30": 1490, "90": 3890 } },
-    { ...base, code: "business", accounts: 3, devices_max: 2, prices: { "30": 3900, "90": 9990 } },
+    { ...base, code: "debutant", photo_week: 150, photo_month: 400, name_week: 500, name_month: 1200, prices: { "30": 990, "90": 2590 } },
+    { ...base, code: "pro", photo_week: 700, photo_month: 2000, name_week: 2000, name_month: 5000, arrived_today_filters: true, alerts_max: 20, saved_max: 500, similar_products: true, devices_max: 2, prices: { "30": 1490, "90": 3890 } },
+    { ...base, code: "business", photo_week: 1400, photo_month: 4000, name_week: 4000, name_month: 10000, arrived_today_filters: true, alerts_max: 100, saved_max: 500, similar_products: true, accounts: 3, devices_max: 2, prices: { "30": 3900, "90": 9990 } },
   ],
   founding: { open: true, taken: 4, limit: 300, until: "2027-03-31" },
   current,
@@ -75,6 +75,7 @@ test("the message carries the chosen plan, duration and price, after the terms",
   await expect(page.getByLabel("90 jours")).toBeChecked();
   await expect(page.getByRole("button", { name: /WhatsApp/ })).toBeDisabled();
   await page.getByLabel(/J'ai lu/).check();
+  await expect(page.getByText(/5 à 45 minutes/)).toBeVisible();
   const link = page.getByRole("link", { name: /WhatsApp/ });
   const message = decodeURIComponent((await link.getAttribute("href"))!);
   expect(message).toContain("Pro");
