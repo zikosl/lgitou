@@ -105,6 +105,22 @@ def test_known_device_cookie_works_after_logout(client, db):
     assert user is not None and device is not None and name == "plan_view"
 
 
+@pytest.mark.parametrize(
+    "origin", ["http://127.0.0.1:3100", "http://localhost:3100"]
+)
+def test_local_web_on_3100_is_accepted_without_allowed_origins(
+    client, db, monkeypatch, origin
+):
+    # 3000 is taken on the dev PC: the web runs on 3100.
+    monkeypatch.setenv("APP_ENV", "local")
+    monkeypatch.delenv("ALLOWED_ORIGINS", raising=False)
+    sent = client.post(
+        "/events", json={"name": "plan_view"}, headers={"Origin": origin}
+    )
+    assert sent.status_code == 204
+    assert len(rows(db)) == 1
+
+
 def test_wrong_origin_is_refused(client, db):
     refused = client.post(
         "/events",

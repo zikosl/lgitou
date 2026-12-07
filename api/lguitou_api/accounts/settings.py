@@ -10,11 +10,11 @@ from dataclasses import dataclass
 
 MIN_KEY_LENGTH = 32
 
-# The web app and the API on this machine.
+# The web app and the API on this machine. 3100: the web when 3000 is taken.
 LOCAL_ORIGINS = frozenset(
     f"http://{host}:{port}"
     for host in ("127.0.0.1", "localhost")
-    for port in (3000, 8000)
+    for port in (3000, 3100, 8000)
 )
 
 

@@ -222,3 +222,10 @@ RESUME 0016 corrections pricing
 2026-12-06 · 0016 P1-P5 · done · pricing: blok chourout wa7ed, "ma7loulch" tne7at, cartes jdad, CCP/RIP env (ybanou ghir m3a payee+WhatsApp) · unit 32/32, e2e 49 pass 3 skip, build OK, ma tdfe3 walo · fichiers: web/{components,lib,app/globals.css,e2e,scripts}, docs/review/redesign.md
 STOP 0016 · Mounir: 1) zid NEXT_PUBLIC_PAYEE_NAME (+ CCP/RIP) f web/.env.production.local, npm --prefix web run build, 3awed lanci 3100 (bla payee ma kach zr WhatsApp) 2) akked texte: ki CCP yban = khalles mba3d ab3at l-wasl.
 BLOCKED · queue · bqa ghir: G7 (images+scripts), CHAPTER END Gate 3 (qrar bla beta wela VPS), 24 lancement. review-loop 3la 0015+0016 qbel ay publication.
+2026-12-06 · autopilot · BLOCKED · queue: nafs l-blocage, 7bast · verif: ma kayen la script benchmark la images eval l G7, web/.env.production.local fih ghir API_URL (payee mazal) · ma tbeddel code, ma tlanca la test la build la council · ykhssni mn Mounir: 1) G7 images + scripts 2) qrar Gate 3: council bla beta wela nestennaw VPS (24 mourah) 3) payee + CCP/RIP (STOP 0016)
+RESUME 0017 travail sans Mounir
+RESUME 0017 travail sans Mounir
+RESUME 0017 travail sans Mounir
+RESUME 0017 travail sans Mounir
+RESUME 0017 travail sans Mounir
+2026-12-07 · 0017 Q1 · done · 403 /events = bad_origin: défaut local ma kanch fih 3100 (stack li yemchi daba b .env: 401 bla session, 403 ghir bla Origin; log API ta3 l-403 ma l9itouch). Zedt 3100 f LOCAL_ORIGINS (ghir APP_ENV=local) + test (2 fail qbel, 82 pass mor: events+auth). API li mchghoula lazem restart bach tched l-code · next Q2
