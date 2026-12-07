@@ -31,6 +31,14 @@ test("a card lists only what the plan holds", () => {
   assert.ok(business.some((line) => line.startsWith("3 comptes")));
 });
 
+test("the daily estimate never promises more than the month allows", () => {
+  const [photo, name] = planLines(DICTIONARIES.fr, {
+    ...FREE, code: "pro", photo_week: 700, photo_month: 2000, name_week: 2000, name_month: 5000,
+  });
+  assert.ok(photo.includes("environ 66 par jour"), photo);
+  assert.ok(name.includes("environ 166 par jour"), name);
+});
+
 test("what is not built is never listed as a feature", () => {
   for (const text of Object.values(DICTIONARIES)) {
     const lines = planLines(text, { ...FREE, code: "business", comparison: true });

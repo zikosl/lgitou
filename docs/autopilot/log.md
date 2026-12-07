@@ -232,3 +232,10 @@ RESUME 0017 travail sans Mounir
 2026-12-07 · 0017 Q3 · done · Gemini 50 posts: 47 valid, prix 28/33 (0 ghalet), min_qty 5/5, contact (local) 34/34 trouvés, 0.016 USD · docs/review/extraction.md
 2026-12-07 · 0017 Q4 · [~] · scripts/start-local.ps1 maktoub + RUN-LOCAL · MA TJERREBCH: session ma tkhallich lancer .ps1 (approval) · Mounir: lanci b -CheckOnly mba3d bla
 2026-12-07 · 0017 Q2/G7 · done · 200 produits, gallery 2167: R@1 CLIP 0.88, SigLIP 0.905, DINOv2 0.97 (crops synthétiques, machi Gate 1); model ma tbeddelch · MOUCHKIL: pHash<=8 yjma3 produits mokhtalfin (20/38), tawsiya seuil 4, qrar Mounir · docs/review/g7.md
+2026-12-07 · 0017 Q5 · [~] · review-loop tour 1 (Nadir): 1 Blocker + 4 Major + 5 Minor. #1,#7 artefact ta3 mock (DB s7i7a), salla7t mock. Salla7t #2 chart, #4 waqt activation f pricing, #6 trial, #8 lien alertes, #10 «واش». Mazal: #3 RIP, #5 smiya/contact (Mounir), #9. Tour 2 ma tdarch. Changes web MA TCOMMITAWCH. unit 32/32, e2e 48 pass 1 fail 3 skip
+BLOCKED · Q5 · e2e home.spec.ts:18 (3D scene) fchel 2 marrat: three.length = 0 · jerrebt: suite kamla mba3d home.spec wa7dou (f awel run kan daz) · hypothèse ma t7a99aqch: race f test (watchThree yqra body async, canvas yban qbel) · ykhssni mn Mounir: OK nsalla7 test (expect.poll) w nkemmel
+Q6 morning.md ma tkteb ch (7bast). Lazem Mounir: 1) restart API (fix 403) + rebuild web 3100 2) WHATSAPP_NUMBER f .env (daba fargha: ma kach zr khlas) + RIP f web/.env.production.local 3) smiya/wilaya/contact f site 4) jerreb start-local.ps1 5) qrar pHash 8->4 (docs/review/g7.md) 6) akked «5-45 min» f pricing 7) test Telegram f telephone, qrar Gate 3, lancement
+2026-12-07 · 0017 Q5 · [~] · BLOCKED ta3 test 3D thall (race, expect.poll; "kemmel" ta3 Mounir 7sebtha OK). Tour 2: 0 Blocker, 2 Major (RIP, smiya/contact: Mounir), 3 Minor; #11 perDay mel chhar + #12 mock tsal7ou (ma 3awdch tester) · unit 33/33, e2e 49 pass 3 skip, typecheck OK
+2026-12-07 · 0017 Q6 · done · docs/review/morning.md
+2026-12-07 · CHAPTER DONE 0017 · bqa: Q4 ma tjerrebch, Q5 2 Major · Gate 3 w lancement ma tmessouch
+2026-12-07 · BLOCKED · queue · kolchi li bqa yestenna Mounir (docs/review/morning.md)

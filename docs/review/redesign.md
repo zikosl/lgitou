@@ -56,3 +56,10 @@ npm run start -- -p 3100
 ```
 
 Qbel ay page publique: skill `review-loop` (mazal 3la had l'design).
+
+## 0017 · review jawla 2 (2026-12-07)
+| Accueil | Pricing |
+|---|---|
+| ![](redesign/r2-mobile-ar-home.jpg) | ![](redesign/r2-pricing-ar-390.png) |
+
+Natija: `redesign-round-2-tester.md`. 0 Blocker, 2 Major (#3 RIP, #5 smiya/contact: Mounir), #11 w #12 tsal7ou mor l-jawla, #9 backlog.

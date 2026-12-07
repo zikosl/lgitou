@@ -2,16 +2,17 @@ import { fill } from "./format.ts";
 import type { Dictionary } from "./i18n.ts";
 import type { ListedPlan, PlanCode } from "./types.ts";
 
-// A week of searches spread over 7 days. An estimate, worded as one.
-const perDay = (week: number) => Math.max(1, Math.round(week / 7));
+// The month spread over 30 days, rounded down: a week's limit over 7 days would
+// promise more than the month allows. An estimate, worded as one.
+const perDay = (month: number) => Math.max(1, Math.floor(month / 30));
 
 // The lines of one plan card, from the limits the API enforces. Features that are
 // not built are never listed here (text.pricing.soon names them).
 export function planLines(text: Dictionary, plan: ListedPlan): string[] {
   const t = text.pricing;
   const lines = [
-    fill(t.photo, { week: plan.photo_week, month: plan.photo_month, day: perDay(plan.photo_week) }),
-    fill(t.name, { week: plan.name_week, month: plan.name_month, day: perDay(plan.name_week) }),
+    fill(t.photo, { week: plan.photo_week, month: plan.photo_month, day: perDay(plan.photo_month) }),
+    fill(t.name, { week: plan.name_week, month: plan.name_month, day: perDay(plan.name_month) }),
     plan.offers_per_search === null
       ? t.offersAll
       : fill(t.offersSome, { n: plan.offers_per_search }),
