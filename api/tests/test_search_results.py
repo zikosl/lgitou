@@ -106,9 +106,9 @@ def test_the_centroid_is_the_mean_of_the_photos(db, shop):
 
 def test_a_nearly_identical_hash_is_enough(db, shop):
     first = shop.add(vector(), phash=HASHES[0])
-    copy = shop.add(apart(3), phash="1" * 8 + "0" * 56)
-    # 9 bits from the first, 17 from the copy.
-    other = shop.add(apart(4), phash="0" * 55 + "1" * 9)
+    copy = shop.add(apart(3), phash="1" * 4 + "0" * 60)
+    # 5 bits from the first, 9 from the copy: past the limit of 4 (docs/review/g7.md).
+    other = shop.add(apart(4), phash="0" * 59 + "1" * 5)
 
     cluster_offers(db)
 
@@ -195,11 +195,11 @@ def test_a_withdrawn_channel_leaves_its_groups(db, shop):
     [
         (0.90, None, Tier.SAME_PRODUCT),
         (0.8999, None, Tier.VERY_CLOSE),
-        (0.80, 9, Tier.VERY_CLOSE),
+        (0.80, 5, Tier.VERY_CLOSE),
         (0.7999, None, Tier.SIMILAR),
         (0.70, None, Tier.SIMILAR),
         (0.6999, None, None),
-        (0.10, 8, Tier.SAME_PRODUCT),
+        (0.10, 4, Tier.SAME_PRODUCT),
     ],
 )
 def test_the_tier_limits(similarity, distance, tier):

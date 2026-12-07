@@ -56,7 +56,7 @@ Sizing in docs/architecture.md: 8 vCPU / 16 GB. Postgres tuning in the compose f
 
 ## Known gaps (tracked, not solved here)
 
-- Embed server (`EMBED_URL`) listens on 127.0.0.1 inside its container only, so it is not wired: each process loads the model itself. With 16 GB this is acceptable for api + worker (the worker frees memory between steps). Wire it later if RAM is tight.
+- Embed server (`EMBED_URL`) listens on 127.0.0.1 inside its container only, so it is not wired: each process loads the model itself. On the 8 GB defaults this is not proven: run the load test, then wire it or take 16 GB.
 - Not tested on a real server. The compose file is validated with `docker compose config` only; images were not built on the dev PC (RAM). First real build happens on the VPS.
 - Telethon sessions and the Telegram ingestion mode are outside this stack (the collector reads public pages).
 - Database roles: the API and the collector log in with least-privilege roles (`lguitou_api.db.roles`, tested). Admin 2FA is a second factor on SSH, the only admin door (HARDENING.md section 1b), not yet tried on a server. Bot detection: separate task.

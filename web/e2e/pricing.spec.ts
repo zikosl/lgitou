@@ -76,7 +76,10 @@ test("the message carries the chosen plan, duration and price, after the terms",
   await expect(page.getByRole("button", { name: /WhatsApp/ })).toBeDisabled();
   await page.getByLabel(/J'ai lu/).check();
   await expect(page.getByText(/5 à 45 minutes/)).toBeVisible();
-  const link = page.getByRole("link", { name: /WhatsApp/ });
+  // The footer says who runs the site, with the same number and no ready message.
+  await expect(page.locator("footer .owner")).toContainText("Test Payee");
+  await expect(page.locator("footer .owner a")).toHaveAttribute("href", "https://wa.me/213555000111");
+  const link = page.getByRole("main").getByRole("link", { name: /WhatsApp/ });
   const message = decodeURIComponent((await link.getAttribute("href"))!);
   expect(message).toContain("Pro");
   expect(message).toContain("90");

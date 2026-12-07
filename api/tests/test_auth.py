@@ -21,7 +21,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from lguitou_api import limits  # noqa: E402
 from lguitou_api.accounts import api as accounts  # noqa: E402
-from lguitou_api.accounts import otp, sessions, settings  # noqa: E402
+from lguitou_api.accounts import mail, otp, sessions, settings  # noqa: E402
 from lguitou_api.main import app  # noqa: E402
 
 EMAIL = "seller@example.test"
@@ -353,6 +353,32 @@ def test_without_a_way_to_send_no_code_is_made(client, db):
     answer = ask(client)
     assert answer.json()["detail"]["code"] == "email_unavailable"
     assert rows(db, "otp_codes") == 0
+
+
+def test_a_configured_mail_server_gets_the_code(client, db, monkeypatch):
+    del app.dependency_overrides[accounts.code_sender]
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.test")
+    monkeypatch.setenv("SMTP_FROM", "codes@example.test")
+    sent = []
+    monkeypatch.setattr(mail, "send", lambda server, email, code: sent.append((email, code)))
+    assert ask(client).status_code == 202
+    [(email, code)] = sent
+    assert email == EMAIL and verify(client, code).status_code == 200
+
+
+def test_a_mail_that_does_not_leave_is_said(client, monkeypatch, capsys):
+    del app.dependency_overrides[accounts.code_sender]
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.test")
+    monkeypatch.setenv("SMTP_FROM", "codes@example.test")
+
+    def refused(server, email, code):
+        raise mail.MailError("SMTPAuthenticationError")
+
+    monkeypatch.setattr(mail, "send", refused)
+    answer = ask(client)
+    assert answer.status_code == 503
+    assert answer.json()["detail"]["code"] == "email_unavailable"
+    assert EMAIL not in capsys.readouterr().err
 
 
 def test_the_local_terminal_prints_the_code(client, db, monkeypatch, capsys):

@@ -53,6 +53,7 @@ const ar = {
   noContact: "التواصل تلقاه في البوست",
   showLess: "نقّص",
   noPhoto: "بلا تصويرة",
+  owner: "المسؤول على لقيتو: {name} · تبسة",
   disclaimer:
     "لقيتو يوريك عروض نشروها الجملاجية في قنواتهم. ما نبيعوش السلعة وما نضمنوش الجملاجي. ما تخلص حتى عربون لواحد ما تعرفوش.",
   retry: "عاود",
@@ -351,6 +352,7 @@ const fr: Dictionary = {
   noContact: "Le contact est dans le post",
   showLess: "Réduire",
   noPhoto: "Sans photo",
+  owner: "Responsable de Lguitou : {name} · Tébessa",
   disclaimer:
     "Lguitou montre des offres publiées par les grossistes sur leurs chaînes. Nous ne vendons pas la marchandise et ne garantissons pas le grossiste. Ne paie aucun acompte à quelqu'un que tu ne connais pas.",
   retry: "Réessayer",
@@ -647,6 +649,7 @@ const en: Dictionary = {
   noContact: "The contact is in the post",
   showLess: "Show less",
   noPhoto: "No photo",
+  owner: "Lguitou is run by {name} · Tébessa",
   disclaimer:
     "Lguitou shows offers that wholesalers published on their channels. We do not sell the goods or vouch for the wholesaler. Never pay a deposit to someone you do not know.",
   retry: "Try again",

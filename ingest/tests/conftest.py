@@ -14,10 +14,26 @@ from pathlib import Path
 
 import pytest
 
+# Importing config loads the repository .env now, so that the fixture below can
+# take its model settings away.
+from lguitou_api import config  # noqa: F401
 from lguitou_ingest.net import Fetcher, Response
 
 FIXTURES = Path(__file__).with_name("fixtures")
 CHANNEL = "synthetic_shop"
+
+
+@pytest.fixture(autouse=True)
+def no_model_of_the_developer(monkeypatch):
+    """The .env of this machine never gives a test a provider or a paid key.
+
+    The model clients do not all go through http.client, so the network guard
+    below does not stop them.
+    """
+    for name in (
+        "LLM_PROVIDER", "LLM_BUDGET_USD", "GEMINI_API_KEY", "LGUITOU_ANTHROPIC_API_KEY",
+    ):
+        monkeypatch.delenv(name, raising=False)
 
 
 @pytest.fixture(autouse=True)

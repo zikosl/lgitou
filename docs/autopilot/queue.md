@@ -55,7 +55,7 @@ Tertib (0005): 08, P60, 07, 10, 11 photo, 13, 09, 11 texte, 12.
 - [x] 21. backend-dev + frontend-dev: صفحة الأسعار والخلاص (package-final §6-§9)، admin تفعيل 30/90، عداد المؤسسين.
 - [~] 22. backend-dev: تنبيهات Telegram bot + مقارنة الأسعار.
 - [~] 23. juriste: CGU، mentions légales، الخصوصية (drafts، [LAWYER]).
-- [ ] CHAPTER END · Launch / Gate 3: full council.
+- [x] CHAPTER END · Launch / Gate 3: full council. (2026-12-07: NO-GO public, GO beta b chourout, docs/decisions/0010)
 - [ ] 24. STOP: الإطلاق والإشهار يحتاجو Mounir.
 
 ## 0007 RESUME (priorite 1, avant tout le reste)
@@ -105,7 +105,7 @@ Regles: rien publier, aucune depense hors plafond Gemini 1 USD au total, jamais 
 - [x] Q1 events: POST /events renvoie 403 sur 3100 (voir log API). Trouver la cause (controle d'origine?), corriger, ajouter un test
 - [x] Q2 G7 jeu de test: construire ~200 photos produit depuis les photos deja collectees en local (data/eval, hors git). Ecarter visages, pieces d'identite, numeros de telephone visibles. Verite terrain = meme produit vu dans plusieurs posts/canaux (hash perceptuel + doublons recadres). Ecrire scripts/benchmark_images.py (OpenCLIP vs SigLIP vs DINOv2, recall@1 et @5) et docs/review/g7.md. Ne PAS changer de modele. Si un modele ne se telecharge pas, benchmarker les autres et le dire
 - [x] Q3 extraction Gemini sur vrais posts: echantillon de 50, plafond dur 0.8 USD (arret avant 1 USD), rapport de justesse par champ (prix, quantite, contact) dans docs/review/extraction.md. Cle absente = passer
-- [~] Q4 scripts/start-local.ps1: lance docker, API 8010, web 3100 et collecteur (sans doublon), verifie les ports, n'affiche aucun secret
+- [x] Q4 scripts/start-local.ps1: lance docker, API 8010, web 3100 et collecteur (sans doublon), verifie les ports, n'affiche aucun secret (tjerreb w khdem 2026-12-07)
 - [~] Q5 review-loop sur le design 0015+0016 (3 tours max), corriger ce qui est trouve, captures dans docs/review/redesign.md (2 tours: 0 Blocker, 2 Major yestennaw Mounir: RIP, smiya/contact)
 - [x] Q6 ecrire docs/review/morning.md en darija court: ce qui est fait, ce qui reste, et la liste exacte de ce qui exige Mounir (CCP complet, test Telegram sur son telephone, decision Gate 3, lancement)
 - Fin: ligne CHAPTER DONE 0017 dans le log. NE PAS toucher Gate 3 ni lancement.

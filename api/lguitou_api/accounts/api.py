@@ -21,6 +21,7 @@ from lguitou_api.accounts import (
     burst,
     devices,
     events,
+    mail,
     otp,
     plans,
     quota,
@@ -73,8 +74,8 @@ def _print_code(email: str, code: str) -> None:
 
 
 def code_sender(conf: Settings) -> Sender | None:
-    """How a code reaches its owner. No mail server yet: the local terminal only."""
-    return _print_code if conf.otp_dev_print else None
+    """How a code reaches its owner: the local terminal, else the mail server."""
+    return _print_code if conf.otp_dev_print else mail.sender()
 
 
 def current_account(request: Request, conn: Database) -> sessions.Account | None:
@@ -291,7 +292,11 @@ def request_code(
         code = otp.create_code(conn, conf.key, email)
     except otp.TooManyCodes:
         raise error(429, "too_many_codes") from None
-    send(email, code)
+    try:
+        send(email, code)
+    except mail.MailError as problem:
+        print(f"OTP mail failed: {problem}", file=sys.stderr, flush=True)
+        raise error(503, "email_unavailable") from None
     return CodeSent(sent=True)
 
 

@@ -13,7 +13,7 @@ class Thresholds:
     """Image similarity (cosine, 0..1) and clustering. Starting points, uncalibrated."""
 
     # pHash Hamming distance (64 bits) up to which two photos show the same product.
-    phash_max_distance: int = 8
+    phash_max_distance: int = 4
     # Result tiers of a photo search.
     same_product: float = 0.90  # tier 1
     very_close: float = 0.80  # tier 2

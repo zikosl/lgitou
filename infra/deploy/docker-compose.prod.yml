@@ -80,7 +80,7 @@ services:
       timeout: 6s
       retries: 5
       start_period: 20s
-    mem_limit: 3g
+    mem_limit: ${API_MEM:-2500m}
 
   # Collector cycle: Telegram public pages, extraction, text index, photo vectors.
   worker:
@@ -101,7 +101,7 @@ services:
     volumes:
       - app_data:/srv/lguitou/data
       - ${CLIP_WEIGHTS_DIR:-./weights}:/srv/lguitou/weights:ro
-    mem_limit: 4g
+    mem_limit: ${WORKER_MEM:-3g}
 
   # Owner role: migrations, seed, roles and the support commands. Never running
   # by itself: "docker compose run --rm admin python -m ...".
@@ -143,17 +143,18 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-lguitou}
       # A UTF-8 locale is required: under the C locale pg_trgm ignores Arabic letters.
       POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=en_US.utf8"
-    # Tuning for a 16 GB VPS shared with the app. Estimates: review after a week of metrics.
+    # Defaults for an 8 GB VPS shared with the app (docs/decisions/0010). Estimates, never
+    # run on a server: review after the load test. 16 GB values: .env.prod.example.
     command:
       - postgres
       - -c
-      - shared_buffers=2GB
+      - shared_buffers=${PG_SHARED_BUFFERS:-1GB}
       - -c
-      - effective_cache_size=7GB
+      - effective_cache_size=${PG_CACHE_SIZE:-3GB}
       - -c
-      - work_mem=16MB
+      - work_mem=8MB
       - -c
-      - maintenance_work_mem=512MB
+      - maintenance_work_mem=${PG_MAINTENANCE_MEM:-256MB}
       - -c
       - max_connections=100
       - -c

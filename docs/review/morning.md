@@ -1,25 +1,25 @@
-# Sbah el khir · 2026-12-07
+# Sbah el khir · 2026-12-08
 
-Ma tnchr walou, ma tdfe3 walou, ma kach push. Gate 3 w lancement ma messithomch.
+Ma tnchr walou, ma tchra walou, ma kach push.
 
-## Wech dar (0017)
-- Q1: 403 `/events` tsalla7 (3100 f les origines locales). API lazem restart bach tched l-code.
-- Q2: benchmark images, R@1: CLIP 0.88 · SigLIP 0.905 · DINOv2 0.97 (crops synthétiques, machi Gate 1). Model ma tbeddelch. `docs/review/g7.md`
-- Q3: Gemini 50 posts: 47 valid, prix 28/33 (0 ghalet), min_qty 5/5, contact 34/34, 0.016 USD. `docs/review/extraction.md`
-- Q5: 2 jawlat review. Daba 0 Blocker · 2 Major · 1 Minor mazal. unit 33/33, e2e 49 pass 3 skip.
-- Tbeddel f pricing: «تقريبا ... في النهار» daba tetnhseb mel chhar (Pro taswira: 66, kanet 100). Les limites w les prix ma tbeddlouch.
+## Khedam daba f PC
+- Site: http://127.0.0.1:3100/ar · API: 8010. Collector **mtfi** (ytlob Gemini, ya3ni masrouf): `scripts\start-local.ps1` bla `-NoCollector` ila bghitou.
 
-## Wech mazal
-- Q4 `scripts/start-local.ps1`: maktoub, ma tjerrebch.
-- Minor: paragraphe twil fo9 les prix.
-- Backfill 60 jours: khallitou kima qolt.
+## Wech dar
+- pHash 8 -> 4 + tajmi3 mn jdid: 584 -> 633 produits. Backup: `data\backups\before-phash4-2026-12-07.dump`.
+- Footer: smiya, تبسة, WhatsApp.
+- Email code (SMTP): kan na9es f prod (7ta wa7ed ma yqder ytsejel). Mktoub + tests; **ma tjerrebch b 7sab s7i7**.
+- Prod: reglages 8 GB (estimation, ma tjerrbouch 3la server) + `docs/runbooks/vps-beta.md`.
+- `start-local.ps1` tjerreb w khdem (Q4).
+- Tests kanou y3aytou Gemini s7i7 (~0.0008 USD f dora, post synthétique): tsalla7.
+- Council Gate 3: **NO-GO public, GO beta mseker majjani b chourout**. `docs/decisions/0010-gate3-launch.md`
 
 ## Lazem mennek
-1. Restart API, mba3d `npm --prefix web run build` w 3awed lanci web 3100.
-2. Khalas: `WHATSAPP_NUMBER` f `.env` (f akher check kan fergh: ma kach zr khalas). `NEXT_PUBLIC_PAYEE_NAME`, CCP kamel w RIP f `web/.env.production.local`, mba3d build. (Major: bla RIP, BaridiMob ma yemchich)
-3. A3tini smiya, wilaya w contact li ybanou f site. (Major: thiqa)
-4. Akked: activation «5 حتى 45 دقيقة، 08:00 حتى 24:00» s7i7a? Rahi maktouba f l'accueil w f pricing.
-5. Jerreb `start-local.ps1 -CheckOnly`, mba3d bla.
-6. pHash: seuil 8 yjma3 produits mokhtalfin (20 men 38), tawsiya 4. Qrar mennek.
-7. Test Telegram f telephone ta3k.
-8. Qrar Gate 3, mba3d lancement. L-lancement ma ykoun bla les points 2 w 3.
+1. RIP/CCP: 7ottou b yeddek f `web\.env.production.local` (`NEXT_PUBLIC_RIP_NUMBER=`, `NEXT_PUBLIC_CCP_NUMBER=`), mba3d `-Build`. Ma tn7elch paiement public (veto juriste).
+2. Smiya: ktebt «Merehbaoui», f `.env` l-9dim «Merahbaoui». Chouf la carte ta3 CCP w s7e7.
+3. Business: CSV + historique mabi3in w ma mabniyinch. Nn7iwhom? (tbdil 3la 0001)
+4. Beta: VPS 4 vCPU/8 GB, domaine, 7sab SMTP, bucket, Gemini paid, avocat, ANPDP.
+5. Test Telegram f telephone.
+
+## Mola7ada
+- Offres li fihom prix ghir f taswira yban «السعر ما مكتوبش».

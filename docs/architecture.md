@@ -9,7 +9,7 @@ One server is enough at launch. Python for ingestion, processing and search; Pos
 4. Worker:
    - Text: small LLM (Claude Haiku-class) → JSON {title, price_dzd, price_unit, min_qty, variants, wilaya, phone, category}. NULL price = "السعر في الخاص".
    - Images: download, resize to 1024 px, WebP to R2/S3; pHash (64 bit); OpenCLIP ViT-B/32 embedding (512 dims).
-   - Clustering: same pHash (≤ 8 bits) → same product; else nearest product centroid ≥ 0.92 → join; else new product.
+   - Clustering: same pHash (≤ 4 bits) → same product; else nearest product centroid ≥ 0.92 → join; else new product.
 5. PostgreSQL 16 + pgvector (HNSW) + pg_trgm + unaccent.
 6. API: FastAPI (auth, quotas, search, alerts, admin).
 7. Front: Next.js PWA, RTL, ar/fr/en.

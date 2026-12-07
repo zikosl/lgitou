@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { ConsentBanner } from "../../components/ConsentBanner.tsx";
+import { FooterOwner } from "../../components/FooterOwner.tsx";
 import { DICTIONARIES, LANGS, direction, isLang } from "../../lib/i18n.ts";
 import "../globals.css";
 
@@ -74,6 +75,7 @@ export default async function Layout({
         <main>{children}</main>
         <footer className="disclaimer">
           <p>{text.disclaimer}</p>
+          <FooterOwner text={text} />
           <ConsentBanner text={text} />
         </footer>
       </body>

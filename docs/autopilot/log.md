@@ -239,3 +239,5 @@ Q6 morning.md ma tkteb ch (7bast). Lazem Mounir: 1) restart API (fix 403) + rebu
 2026-12-07 · 0017 Q6 · done · docs/review/morning.md
 2026-12-07 · CHAPTER DONE 0017 · bqa: Q4 ma tjerrebch, Q5 2 Major · Gate 3 w lancement ma tmessouch
 2026-12-07 · BLOCKED · queue · kolchi li bqa yestenna Mounir (docs/review/morning.md)
+2026-12-07 · 0018 · done · pHash 8->4 + recluster local (584->633, backup data/backups) · footer smiya/تبسة/WhatsApp · SMTP OTP sender (ma tjerrebch b 7sab s7i7) · prod 8 GB + runbooks/vps-beta.md · Q4 start-local OK · council Gate 3 = 0010 NO-GO public, GO beta · tests: py 1292 pass + 3 fail (isolation .env), mor fix ingest 542/542; e2e 49 pass 3 skip; web unit 33
+2026-12-07 · 0018 · mola7ada · tests gate kanou y3aytou Gemini s7i7 b key ta3 .env (post synthétique, ~0.0008 USD f had run; runs 9dam ma t7sbouch). Tsalla7 f ingest/tests/conftest.py

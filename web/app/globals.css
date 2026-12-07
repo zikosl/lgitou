@@ -1132,6 +1132,15 @@ main > :has(.pricing) {
   font-size: 0.85rem;
 }
 
+.owner a {
+  display: block;
+  width: fit-content;
+  min-height: 44px;
+  line-height: 44px;
+  color: inherit;
+  text-decoration: underline;
+}
+
 /* The home runs to the edges and meets the footer. */
 body:has(.home) .disclaimer {
   margin-top: 0;

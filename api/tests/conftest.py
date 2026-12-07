@@ -24,7 +24,9 @@ def accounts_off(monkeypatch):
     """No login unless a test asks for it, whatever the developer's .env says."""
     monkeypatch.setenv("APP_ENV", "local")
     monkeypatch.setenv("ACCOUNTS", "off")
-    for name in ("OTP_DEV_PRINT", "AUTH_HMAC_KEY", "ALLOWED_ORIGINS"):
+    for name in (
+        "OTP_DEV_PRINT", "AUTH_HMAC_KEY", "ALLOWED_ORIGINS", "SMTP_HOST", "SMTP_FROM",
+    ):
         monkeypatch.delenv(name, raising=False)
 
 
