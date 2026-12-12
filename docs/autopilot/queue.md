@@ -109,3 +109,26 @@ Regles: rien publier, aucune depense hors plafond Gemini 1 USD au total, jamais 
 - [~] Q5 review-loop sur le design 0015+0016 (3 tours max), corriger ce qui est trouve, captures dans docs/review/redesign.md (2 tours: 0 Blocker, 2 Major yestennaw Mounir: RIP, smiya/contact)
 - [x] Q6 ecrire docs/review/morning.md en darija court: ce qui est fait, ce qui reste, et la liste exacte de ce qui exige Mounir (CCP complet, test Telegram sur son telephone, decision Gate 3, lancement)
 - Fin: ligne CHAPTER DONE 0017 dans le log. NE PAS toucher Gate 3 ni lancement.
+
+## 0019 TOUT CE QUI NE DEMANDE PAS MOUNIR (priorite 1, demande le 2026-12-08; il dort, ne rien lui demander)
+Regles: rien publier, aucun achat, aucune depense en plus du plafond Gemini deja fixe (1 USD au total, depenses deja faites comprises), jamais afficher de secret. Ne PAS changer de modele d'images, ne PAS toucher Gate 3 / lancement / decision 0001: pour tout choix qui revient a Mounir, ecrire un court dossier de decision (options, ta recommandation, risque) dans docs/review/decisions-pour-mounir.md et continuer.
+- [ ] R1 robustesse API absente: si l'API est eteinte, le web affiche "ما قدرناش نجيبو الأسعار" sans aide. Messages clairs en ar/fr/en (service indisponible, reessaie), bouton reessayer, jamais de page vide; tests e2e
+- [ ] R2 start-local.ps1: verifier qu'il redemarre ce qui est eteint, option -Build, verifier le port 3100/8010 avant de lancer, message final avec les adresses; ajouter scripts/stop-local.ps1
+- [ ] R3 sauvegardes: script pg_dump quotidien local (garde 7 jours) + test de restauration sur une base temporaire
+- [ ] R4 lire docs/review/extraction.md et docs/review/g7.md: ecrire dans decisions-pour-mounir.md ce que les chiffres disent et ce que tu recommandes (sans changer le modele)
+- [ ] R5 qualite de recherche: jeu de 30 requetes realistes en darija/francais (brosse barbe, ecouteurs, etc.) sur les 633 produits, mesurer pertinence, lister les 10 pires cas et corriger ce qui est corrigeable sans changer de modele
+- [ ] R6 activation Pro: Mounir active a la main apres paiement RIP/CCP. Faire un outil local simple (CLI ou page protegee, 127.0.0.1 seulement) pour chercher un compte par email/tel, activer Pro 30 jours, voir la date de fin, journal des activations
+- [ ] R7 securite de base: relire origines, cookies, limites de debit, OTP; aucun secret dans les logs; rapport court
+- [ ] R8 dossier beta pour Mounir: docs/runbooks/beta-pret.md = liste des achats avec ordre et ce qu'il faut a chaque etape (VPS 4 vCPU/8 GB, domaine, SMTP, stockage images, Gemini paye, avocat, ANPDP), sans rien acheter
+- [ ] R9 relancer tous les tests (py, unit, e2e) et corriger les echecs; resultat dans le log
+- [ ] R10 mettre a jour docs/review/morning.md: fait / reste / liste exacte de ce qui exige Mounir (CCP deja saisi, test Telegram sur telephone, test SMTP avec un vrai compte, decisions de decisions-pour-mounir.md)
+- Fin: ligne CHAPTER DONE 0019 dans le log.
+
+## 0020 ACCUEIL: INTERACTIVITE + FLUIDITE MOBILE (priorite 1, AVANT 0019; demande par Mounir le 2026-12-08)
+Contexte: section "من تصويرة وحدة، تخرج بالعرض" (couches isometriques + 3 etapes). Mounir veut plus d'interactivite, un peu plus d'animation, et une version mobile qui ne fait JAMAIS ramer le site. Meme direction visuelle que 0015. Rien publier.
+- [ ] A1 couches isometriques: rendre chaque couche (photo / texte / source) cliquable et survolable. Au clic ou au survol (au toucher sur mobile): la couche monte, les 2 autres s'effacent, la ligne correspondante 01/02/03 s'allume en meme temps, un petit exemple concret s'affiche. Inversement, toucher 01/02/03 active la couche. Petite animation d'entree au scroll (les couches se separent puis se recollent), textes sur les couches lisibles (pas trop petits ni trop inclines), RTL ok
+- [ ] A2 micro-animations sobres ailleurs sur l'accueil: compteur qui monte pour les chiffres, apparition douce des blocs au scroll, bouton principal avec un retour tactile. Aucune animation qui bloque la lecture
+- [ ] A3 FLUIDITE MOBILE (contrainte dure): pas de three.js ni de canvas lourd sur mobile ou appareil faible (largeur < 768, deviceMemory <= 4 ou hardwareConcurrency <= 4, ou connexion lente/saveData): a la place une image/poster statique + animations CSS (transform/opacity seulement). Tout ce qui est anime se met en pause hors ecran (IntersectionObserver) et quand l'onglet est cache. Pas de listener scroll non passif, requestAnimationFrame unique, DPR plafonne a 1.5. prefers-reduced-motion respecte
+- [ ] A4 mesurer: Lighthouse mobile /ar performance >= 85, TBT < 200 ms, CLS < 0.05; test e2e en emulation mobile 390px; verifier ar/fr/en
+- [ ] A5 captures avant/apres dans docs/review/redesign.md et ligne CHAPTER DONE 0020 dans le log
+- Ensuite enchainer avec 0019.

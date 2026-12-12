@@ -241,3 +241,9 @@ Q6 morning.md ma tkteb ch (7bast). Lazem Mounir: 1) restart API (fix 403) + rebu
 2026-12-07 · BLOCKED · queue · kolchi li bqa yestenna Mounir (docs/review/morning.md)
 2026-12-07 · 0018 · done · pHash 8->4 + recluster local (584->633, backup data/backups) · footer smiya/تبسة/WhatsApp · SMTP OTP sender (ma tjerrebch b 7sab s7i7) · prod 8 GB + runbooks/vps-beta.md · Q4 start-local OK · council Gate 3 = 0010 NO-GO public, GO beta · tests: py 1292 pass + 3 fail (isolation .env), mor fix ingest 542/542; e2e 49 pass 3 skip; web unit 33
 2026-12-07 · 0018 · mola7ada · tests gate kanou y3aytou Gemini s7i7 b key ta3 .env (post synthétique, ~0.0008 USD f had run; runs 9dam ma t7sbouch). Tsalla7 f ingest/tests/conftest.py
+RESUME 0020 puis 0019 tout sans Mounir
+RESUME 0020 puis 0019 tout sans Mounir
+RESUME 0020 puis 0019 tout sans Mounir
+RESUME 0020 puis 0019 tout sans Mounir
+RESUME 0020 puis 0019 tout sans Mounir
+2026-12-08 · BLOCKED · 0020 A1 · disque C: 254 MB libre (seuil 0009: 1 GB) · jerrebt: df 2 marrat; builds ta3 web (.next, .next-e2e, .next-preview) ghir ~155 MB, ma yekfiwch, ma msa7t walo · ma bdit la 0020 la 0019, ma tbeddel code · ykhssni mn Mounir: khalli >= 3 GB libre (redémarrer PC bach pagefile yesghar, khawi Corbeille/Téléchargements, sedd Docker ila ma testa3mlouch), mba3d 3awed lanci autopilot
